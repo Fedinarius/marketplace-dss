@@ -1,0 +1,5 @@
+backend/__pycache__/
+backend/forecasting/__pycache__/
+.venv/
+backend/mko/__pycache__/
+backend/.env

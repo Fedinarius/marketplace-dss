@@ -1,0 +1,1300 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Marketplace DSS — Прогнозирование</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300..700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<style>
+
+:root,[data-theme="light"]{
+  --color-bg:#f7f6f2;--color-surface:#f9f8f5;--color-surface-2:#fbfbf9;
+  --color-surface-offset:#f3f0ec;--color-surface-dynamic:#e6e4df;
+  --color-divider:#dcd9d5;--color-border:#d4d1ca;
+  --color-text:#28251d;--color-text-muted:#7a7974;--color-text-faint:#bab9b4;
+  --color-primary:#01696f;--color-primary-hover:#0c4e54;--color-primary-active:#0f3638;
+  --color-primary-highlight:#cedcd8;
+  --color-success:#437a22;--color-success-highlight:#d4dfcc;
+  --color-warning:#964219;--color-warning-highlight:#ddcfc6;
+  --color-error:#a12c7b;--color-error-highlight:#e0ced7;
+  --color-gold:#d19900;--color-gold-highlight:#e9e0c6;
+  --color-blue:#006494;--color-blue-highlight:#c6d8e4;
+  --radius-sm:.375rem;--radius-md:.5rem;--radius-lg:.75rem;--radius-xl:1rem;--radius-full:9999px;
+  --shadow-sm:0 1px 2px oklch(0.2 0.01 80/0.06);
+  --shadow-md:0 4px 12px oklch(0.2 0.01 80/0.08);
+  --shadow-lg:0 12px 32px oklch(0.2 0.01 80/0.12);
+  --transition:180ms cubic-bezier(0.16,1,0.3,1);
+  --text-xs:clamp(.75rem,.7rem + .25vw,.875rem);
+  --text-sm:clamp(.875rem,.8rem + .35vw,1rem);
+  --text-base:clamp(1rem,.95rem + .25vw,1.125rem);
+  --text-lg:clamp(1.125rem,1rem + .75vw,1.5rem);
+  --text-xl:clamp(1.5rem,1.2rem + 1.25vw,2.25rem);
+  --font-body:'Inter','Helvetica Neue',sans-serif;
+  --font-mono:'JetBrains Mono',monospace;
+  --space-1:.25rem;--space-2:.5rem;--space-3:.75rem;--space-4:1rem;
+  --space-5:1.25rem;--space-6:1.5rem;--space-8:2rem;--space-10:2.5rem;
+  --space-12:3rem;--space-16:4rem;
+  --content-default:1100px;
+}
+[data-theme="dark"]{
+  --color-bg:#171614;--color-surface:#1c1b19;--color-surface-2:#201f1d;
+  --color-surface-offset:#1d1c1a;--color-surface-dynamic:#2d2c2a;
+  --color-divider:#262523;--color-border:#393836;
+  --color-text:#cdccca;--color-text-muted:#797876;--color-text-faint:#5a5957;
+  --color-primary:#4f98a3;--color-primary-hover:#227f8b;
+  --color-primary-highlight:#313b3b;
+  --color-success:#6daa45;--color-success-highlight:#3a4435;
+  --color-warning:#bb653b;--color-warning-highlight:#564942;
+  --color-error:#d163a7;--color-error-highlight:#4c3d46;
+  --color-gold:#e8af34;--color-gold-highlight:#4d4332;
+  --color-blue:#5591c7;--color-blue-highlight:#3a4550;
+  --shadow-sm:0 1px 2px oklch(0 0 0/.2);
+  --shadow-md:0 4px 12px oklch(0 0 0/.3);
+  --shadow-lg:0 12px 32px oklch(0 0 0/.4);
+}
+@media(prefers-color-scheme:dark){:root:not([data-theme]){
+  --color-bg:#171614;--color-surface:#1c1b19;--color-surface-2:#201f1d;
+  --color-surface-offset:#1d1c1a;--color-surface-dynamic:#2d2c2a;
+  --color-divider:#262523;--color-border:#393836;
+  --color-text:#cdccca;--color-text-muted:#797876;--color-text-faint:#5a5957;
+  --color-primary:#4f98a3;--color-primary-highlight:#313b3b;
+  --color-success:#6daa45;--shadow-sm:0 1px 2px oklch(0 0 0/.2);
+  --shadow-md:0 4px 12px oklch(0 0 0/.3);
+}}
+
+/* ── Reset ── */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;scroll-behavior:smooth}
+body{min-height:100dvh;font-family:var(--font-body);font-size:var(--text-sm);
+  color:var(--color-text);background:var(--color-bg);line-height:1.55}
+img,svg{display:block;max-width:100%}
+input,button,select{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:none}
+table{border-collapse:collapse;width:100%}
+::selection{background:oklch(from var(--color-primary) l c h/.2)}
+:focus-visible{outline:2px solid var(--color-primary);outline-offset:3px;border-radius:var(--radius-sm)}
+
+/* ── Layout ── */
+.shell{display:grid;grid-template-rows:auto 1fr;min-height:100dvh}
+.topbar{
+  display:flex;align-items:center;gap:var(--space-4);
+  padding:0 var(--space-8);height:52px;
+  background:var(--color-surface);border-bottom:1px solid var(--color-divider);
+  position:sticky;top:0;z-index:100;
+}
+.topbar-logo{display:flex;align-items:center;gap:var(--space-3);text-decoration:none;color:var(--color-text)}
+.topbar-logo svg{flex-shrink:0}
+.topbar-title{font-weight:600;font-size:var(--text-sm);letter-spacing:-.01em}
+.topbar-subtitle{font-size:var(--text-xs);color:var(--color-text-muted)}
+.topbar-nav{display:flex;align-items:center;gap:var(--space-1);margin-left:var(--space-4)}
+.nav-link{
+  display:flex;align-items:center;gap:var(--space-2);height:52px;
+  padding:0 var(--space-4);font-size:var(--text-xs);font-weight:500;
+  color:var(--color-text-muted);text-decoration:none;
+  border-bottom:2px solid transparent;
+  transition:color var(--transition),border-color var(--transition);
+}
+.nav-link:hover{color:var(--color-text)}
+.nav-link.active{color:var(--color-primary);border-bottom-color:var(--color-primary)}
+.topbar-sep{flex:1}
+.topbar-badge{
+  font-size:var(--text-xs);font-weight:500;padding:2px var(--space-2);
+  border-radius:var(--radius-full);background:var(--color-primary-highlight);color:var(--color-primary);
+}
+.theme-btn{
+  width:32px;height:32px;display:flex;align-items:center;justify-content:center;
+  border-radius:var(--radius-md);color:var(--color-text-muted);
+  transition:background var(--transition),color var(--transition);
+}
+.theme-btn:hover{background:var(--color-surface-offset);color:var(--color-text)}
+.main{max-width:var(--content-default);margin-inline:auto;padding:var(--space-8) var(--space-6);width:100%}
+
+/* ── Page header ── */
+.page-header{margin-bottom:var(--space-8)}
+.page-title{font-size:var(--text-xl);font-weight:700;letter-spacing:-.02em;line-height:1.2}
+.page-desc{margin-top:var(--space-2);color:var(--color-text-muted);font-size:var(--text-sm);max-width:56ch}
+
+/* ── Stepper ── */
+.stepper{display:flex;align-items:center;gap:0;margin-bottom:var(--space-8);overflow-x:auto}
+.step{
+  display:flex;align-items:center;gap:var(--space-3);
+  padding:var(--space-3) var(--space-5);
+  background:var(--color-surface);border:1px solid var(--color-border);
+  font-size:var(--text-xs);font-weight:500;color:var(--color-text-muted);
+  white-space:nowrap;
+}
+.step:first-child{border-radius:var(--radius-lg) 0 0 var(--radius-lg)}
+.step:last-child{border-radius:0 var(--radius-lg) var(--radius-lg) 0}
+.step + .step{border-left:none}
+.step-num{
+  width:20px;height:20px;border-radius:var(--radius-full);
+  background:var(--color-surface-dynamic);
+  display:flex;align-items:center;justify-content:center;
+  font-size:10px;font-weight:700;flex-shrink:0;
+}
+.step.active{background:var(--color-primary-highlight);color:var(--color-primary);border-color:var(--color-primary-highlight)}
+.step.active .step-num{background:var(--color-primary);color:#fff}
+.step.done{color:var(--color-success)}
+.step.done .step-num{background:var(--color-success-highlight);color:var(--color-success)}
+
+/* ── Cards ── */
+.card{
+  background:var(--color-surface);border:1px solid var(--color-border);
+  border-radius:var(--radius-xl);padding:var(--space-6);box-shadow:var(--shadow-sm);
+}
+.card + .card{margin-top:var(--space-6)}
+.card-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:var(--space-5)}
+.card-title{font-weight:600;font-size:var(--text-base);display:flex;align-items:center;gap:var(--space-2)}
+.card-icon{
+  width:28px;height:28px;border-radius:var(--radius-md);
+  background:var(--color-primary-highlight);
+  display:flex;align-items:center;justify-content:center;color:var(--color-primary);flex-shrink:0;
+}
+.card-icon.gold{background:var(--color-gold-highlight);color:var(--color-gold)}
+.card-icon.success{background:var(--color-success-highlight);color:var(--color-success)}
+.card-icon.blue{background:var(--color-blue-highlight);color:var(--color-blue)}
+
+/* ── Form ── */
+.form-row{display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:var(--space-4);align-items:end}
+.form-row-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:var(--space-4);align-items:end}
+@media(max-width:700px){.form-row,.form-row-3{grid-template-columns:1fr 1fr}}
+@media(max-width:480px){.form-row,.form-row-3{grid-template-columns:1fr}}
+.form-field{display:flex;flex-direction:column;gap:var(--space-1)}
+label{font-size:var(--text-xs);font-weight:500;color:var(--color-text-muted);letter-spacing:.02em;text-transform:uppercase}
+.input,.select-inp{
+  height:38px;padding:0 var(--space-3);
+  background:var(--color-surface-2);border:1px solid var(--color-border);
+  border-radius:var(--radius-md);font-size:var(--text-sm);
+  transition:border-color var(--transition),box-shadow var(--transition);
+}
+.input:focus,.select-inp:focus{
+  border-color:var(--color-primary);
+  box-shadow:0 0 0 3px oklch(from var(--color-primary) l c h/.12);outline:none;
+}
+.input::placeholder{color:var(--color-text-faint)}
+.input-hint{font-size:var(--text-xs);color:var(--color-text-faint);margin-top:3px}
+
+/* ── Buttons ── */
+.btn{
+  display:inline-flex;align-items:center;gap:var(--space-2);
+  height:38px;padding:0 var(--space-5);
+  border-radius:var(--radius-md);font-size:var(--text-sm);font-weight:500;
+  transition:background var(--transition),box-shadow var(--transition),transform var(--transition);
+  white-space:nowrap;
+}
+.btn:active{transform:translateY(1px)}
+.btn-primary{background:var(--color-primary);color:#fff}
+.btn-primary:hover:not(:disabled){background:var(--color-primary-hover);box-shadow:var(--shadow-md)}
+.btn-primary:disabled{opacity:.5;cursor:not-allowed}
+.btn-ghost{background:transparent;color:var(--color-text-muted);border:1px solid var(--color-border)}
+.btn-ghost:hover{background:var(--color-surface-offset);color:var(--color-text)}
+.btn-ghost:disabled{opacity:.5;cursor:not-allowed}
+.btn-sm{height:30px;padding:0 var(--space-3);font-size:var(--text-xs)}
+.btn-run{
+  height:44px;padding:0 var(--space-8);font-size:var(--text-base);font-weight:600;
+  background:var(--color-primary);color:#fff;border-radius:var(--radius-lg);
+  transition:background var(--transition),box-shadow var(--transition),transform var(--transition);
+}
+.btn-run:hover:not(:disabled){background:var(--color-primary-hover);box-shadow:var(--shadow-lg)}
+.btn-run:active{transform:translateY(1px)}
+.btn-run:disabled{opacity:.45;cursor:not-allowed}
+
+/* ── Banner ── */
+.banner{
+  display:none;align-items:flex-start;gap:var(--space-3);
+  padding:var(--space-4);border-radius:var(--radius-lg);margin-top:var(--space-4);
+  font-size:var(--text-sm);
+}
+.banner.show{display:flex}
+.banner-icon{flex-shrink:0;margin-top:1px}
+.banner-title{font-weight:600;margin-bottom:2px}
+.banner-msg{color:var(--color-text-muted);font-size:var(--text-xs);margin-top:2px}
+.banner.success{background:var(--color-success-highlight);color:var(--color-success)}
+.banner.warning{background:var(--color-warning-highlight);color:var(--color-warning)}
+.banner.error{background:var(--color-error-highlight);color:var(--color-error)}
+.banner.info{background:var(--color-primary-highlight);color:var(--color-primary)}
+
+/* ── Model selector ── */
+.model-grid{display:flex;gap:var(--space-3);flex-wrap:wrap;margin-top:var(--space-2)}
+.model-chip{
+  display:flex;align-items:center;gap:var(--space-2);
+  padding:var(--space-2) var(--space-4);
+  border:1px solid var(--color-border);border-radius:var(--radius-full);
+  font-size:var(--text-xs);font-weight:500;cursor:pointer;
+  transition:all var(--transition);color:var(--color-text-muted);
+  background:var(--color-surface-2);
+}
+.model-chip input{display:none}
+.model-chip.sarima-chip.checked{background:var(--color-primary-highlight);color:var(--color-primary);border-color:var(--color-primary-highlight)}
+.model-chip.prophet-chip.checked{background:var(--color-success-highlight);color:var(--color-success);border-color:var(--color-success-highlight)}
+.model-chip.naive-chip.checked{background:var(--color-surface-dynamic);color:var(--color-text);border-color:var(--color-border)}
+.model-chip .chip-dot{width:7px;height:7px;border-radius:50%}
+.sarima-chip .chip-dot{background:#2563eb}
+.prophet-chip .chip-dot{background:#16a34a}
+.naive-chip .chip-dot{background:#9ca3af}
+
+/* ── Warehouse table ── */
+.wh-table-wrap{border:1px solid var(--color-border);border-radius:var(--radius-lg);overflow:hidden;margin-top:var(--space-4)}
+.wh-table thead th{
+  font-size:var(--text-xs);font-weight:600;text-transform:uppercase;letter-spacing:.04em;
+  color:var(--color-text-muted);background:var(--color-surface-offset);
+  padding:var(--space-2) var(--space-4);border-bottom:1px solid var(--color-divider);text-align:left;
+}
+.wh-table tbody tr{border-bottom:1px solid var(--color-divider);transition:background var(--transition)}
+.wh-table tbody tr:last-child{border-bottom:none}
+.wh-table tbody tr:hover{background:var(--color-surface-offset)}
+.wh-table td{padding:var(--space-3) var(--space-4);font-size:var(--text-xs);vertical-align:middle}
+.wh-checkbox{width:16px;height:16px;accent-color:var(--color-primary);cursor:pointer}
+.oos-bar-wrap{width:80px;height:6px;background:var(--color-surface-dynamic);border-radius:var(--radius-full);overflow:hidden}
+.oos-bar{height:100%;border-radius:var(--radius-full);transition:width .4s ease}
+.oos-low{background:var(--color-success)}
+.oos-mid{background:var(--color-warning)}
+.oos-high{background:var(--color-error)}
+.group-badge{
+  display:inline-flex;align-items:center;gap:3px;
+  padding:1px 7px;border-radius:var(--radius-full);font-size:11px;font-weight:600;
+}
+.badge-a{background:var(--color-primary-highlight);color:var(--color-primary)}
+.badge-b{background:var(--color-gold-highlight);color:var(--color-gold)}
+.badge-c{background:var(--color-surface-dynamic);color:var(--color-text-muted)}
+.wh-select-all-row{display:flex;align-items:center;gap:var(--space-3);margin-bottom:var(--space-2)}
+
+/* ── Table (metrics) ── */
+.table-wrap{overflow-x:auto;border-radius:var(--radius-lg);border:1px solid var(--color-border)}
+.table-scroll{max-height:380px;overflow-y:auto}
+table th,table td{padding:var(--space-2) var(--space-4);text-align:left;white-space:nowrap}
+table th{
+  font-size:var(--text-xs);font-weight:600;text-transform:uppercase;letter-spacing:.04em;
+  color:var(--color-text-muted);background:var(--color-surface-offset);
+  border-bottom:1px solid var(--color-divider);position:sticky;top:0;
+}
+table tbody tr{border-bottom:1px solid var(--color-divider);transition:background var(--transition)}
+table tbody tr:last-child{border-bottom:none}
+table tbody tr:hover{background:var(--color-surface-offset)}
+table td{font-size:var(--text-xs);font-variant-numeric:tabular-nums lining-nums}
+.td-mono{font-family:var(--font-mono);color:var(--color-text-muted)}
+.td-best{font-weight:700;color:var(--color-primary)}
+.td-warehouse{font-weight:500;color:var(--color-text)}
+.model-dot{
+  display:inline-flex;align-items:center;gap:5px;
+}
+.model-dot::before{
+  content:'';display:inline-block;width:7px;height:7px;border-radius:50%;
+}
+.dot-sarima::before{background:#2563eb}
+.dot-prophet::before{background:#16a34a}
+.dot-naive::before{background:#9ca3af}
+
+/* ── KPI stats ── */
+.kpi-row{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--space-4);margin-bottom:var(--space-6)}
+@media(max-width:600px){.kpi-row{grid-template-columns:1fr 1fr}}
+.kpi-card{
+  background:var(--color-surface-2);border:1px solid var(--color-border);
+  border-radius:var(--radius-lg);padding:var(--space-4);
+}
+.kpi-label{font-size:var(--text-xs);color:var(--color-text-muted);text-transform:uppercase;letter-spacing:.04em;font-weight:500}
+.kpi-value{font-size:var(--text-lg);font-weight:700;font-variant-numeric:tabular-nums;margin-top:var(--space-1);line-height:1.2}
+.kpi-sub{font-size:var(--text-xs);color:var(--color-text-faint);margin-top:2px}
+.kpi-good{color:var(--color-success)}
+.kpi-warn{color:var(--color-warning)}
+.kpi-info{color:var(--color-primary)}
+
+/* ── Chart tabs ── */
+.chart-tabs{display:flex;gap:var(--space-1);border-bottom:1px solid var(--color-divider);margin-bottom:var(--space-5)}
+.chart-tab{
+  padding:var(--space-2) var(--space-4);font-size:var(--text-xs);font-weight:500;
+  color:var(--color-text-muted);border-bottom:2px solid transparent;
+  transition:color var(--transition),border-color var(--transition);
+  white-space:nowrap;
+}
+.chart-tab:hover{color:var(--color-text)}
+.chart-tab.active{color:var(--color-primary);border-bottom-color:var(--color-primary)}
+.chart-panel{display:none}
+.chart-panel.active{display:block}
+.chart-container{position:relative;height:300px}
+
+/* ── Legend ── */
+.chart-legend{display:flex;align-items:center;gap:var(--space-6);margin-top:var(--space-4);flex-wrap:wrap}
+.legend-item{display:flex;align-items:center;gap:var(--space-2);font-size:var(--text-xs);color:var(--color-text-muted)}
+.legend-line{width:20px;height:2px;border-radius:1px}
+.legend-line.dashed{background:repeating-linear-gradient(90deg,currentColor 0,currentColor 4px,transparent 4px,transparent 8px)}
+
+/* ── Skeleton ── */
+@keyframes shimmer{0%{background-position:-200% 0}100%{background-position:200% 0}}
+.skel{
+  background:linear-gradient(90deg,var(--color-surface-offset) 25%,var(--color-surface-dynamic) 50%,var(--color-surface-offset) 75%);
+  background-size:200% 100%;animation:shimmer 1.5s ease-in-out infinite;border-radius:var(--radius-sm);
+}
+.skel-row{height:14px;margin-bottom:var(--space-3)}
+.skel-row:last-child{width:60%}
+
+/* ── Spinner ── */
+@keyframes spin{to{transform:rotate(360deg)}}
+.spinner{
+  width:16px;height:16px;border:2px solid transparent;
+  border-top-color:currentColor;border-radius:50%;
+  animation:spin .7s linear infinite;flex-shrink:0;
+}
+
+/* ── Empty state ── */
+.empty-state{
+  display:flex;flex-direction:column;align-items:center;text-align:center;
+  padding:var(--space-16) var(--space-8);color:var(--color-text-muted);
+}
+.empty-icon{width:40px;height:40px;margin-bottom:var(--space-4);color:var(--color-text-faint)}
+.empty-state h3{color:var(--color-text);margin-bottom:var(--space-2);font-size:var(--text-base)}
+.empty-state p{max-width:34ch;font-size:var(--text-sm)}
+
+/* ── Tooltip ── */
+[data-tip]{position:relative}
+[data-tip]:hover::after{
+  content:attr(data-tip);position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);
+  background:var(--color-text);color:var(--color-bg);font-size:11px;white-space:nowrap;
+  padding:3px 8px;border-radius:var(--radius-sm);pointer-events:none;z-index:200;
+}
+
+/* ── Divider ── */
+.section-divider{height:1px;background:var(--color-divider);margin:var(--space-6) 0}
+
+/* ── Hidden ── */
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<div class="shell">
+
+<!-- ── Top bar ── -->
+<header class="topbar">
+  <a class="topbar-logo" href="index.html">
+    <svg width="26" height="26" viewBox="0 0 26 26" fill="none" aria-label="Marketplace DSS">
+      <rect width="26" height="26" rx="6" fill="var(--color-primary)"/>
+      <rect x="5" y="8" width="7" height="10" rx="1.5" fill="white" opacity=".9"/>
+      <rect x="14" y="5" width="7" height="13" rx="1.5" fill="white"/>
+      <path d="M5 21h16" stroke="white" stroke-width="1.5" stroke-linecap="round" opacity=".6"/>
+    </svg>
+    <span>
+      <div class="topbar-title">Marketplace DSS</div>
+      <div class="topbar-subtitle">Система поддержки решений</div>
+    </span>
+  </a>
+
+  <nav class="topbar-nav">
+    <a class="nav-link" href="index.html">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      Сбор данных
+    </a>
+    <a class="nav-link active" href="forecast.html">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+      Прогнозирование
+    </a>
+  </nav>
+
+  <div class="topbar-sep"></div>
+  <span class="topbar-badge">v0.1</span>
+  <button class="theme-btn" data-theme-toggle aria-label="Переключить тему">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+  </button>
+</header>
+
+<!-- ── Main ── -->
+<main class="main">
+
+  <div class="page-header">
+    <h1 class="page-title">Прогнозирование спроса</h1>
+    <p class="page-desc">Выберите артикул, настройте параметры и запустите прогноз по складам Группы A. Сравните SARIMA, Prophet и Naive-baseline.</p>
+  </div>
+
+  <!-- Stepper -->
+  <div class="stepper" id="stepper">
+    <div class="step active" id="step-1">
+      <span class="step-num">1</span>Артикул и склады
+    </div>
+    <div class="step" id="step-2">
+      <span class="step-num">2</span>Параметры
+    </div>
+    <div class="step" id="step-3">
+      <span class="step-num">3</span>Результаты
+    </div>
+  </div>
+
+  <!-- ── CARD 1: SKU + Warehouses ── -->
+  <div class="card" id="card-sku">
+    <div class="card-header">
+      <span class="card-title">
+        <span class="card-icon">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+        </span>
+        Выбор артикула
+      </span>
+      <button class="btn btn-ghost btn-sm" onclick="loadSkus()" data-tip="Обновить список артикулов">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+        Обновить
+      </button>
+    </div>
+
+    <div class="form-row">
+      <div class="form-field">
+        <label for="sel-sku">Артикул WB</label>
+        <select id="sel-sku" class="select-inp" onchange="onSkuChange()">
+          <option value="">— загрузка… —</option>
+        </select>
+        <span class="input-hint">Только артикулы, уже загруженные в БД</span>
+      </div>
+      <div class="form-field">
+        <label>Порог OOS, %</label>
+        <input id="inp-oos-threshold" class="input" type="number" value="30" min="0" max="100" step="5">
+        <span class="input-hint">Группа A: OOS ниже порога</span>
+      </div>
+      <div class="form-field">
+        <label>Мин. чистых дней</label>
+        <input id="inp-min-days" class="input" type="number" value="30" min="10" step="5">
+        <span class="input-hint">Минимум дней без OOS</span>
+      </div>
+      <button class="btn btn-primary" onclick="loadWarehouses()" id="btn-load-wh">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        Склады
+      </button>
+    </div>
+
+    <div id="banner-sku" class="banner"></div>
+
+    <!-- Warehouse table -->
+    <div id="wh-section" class="hidden">
+      <div class="section-divider"></div>
+      <div class="card-header" style="margin-bottom:var(--space-3)">
+        <span class="card-title" style="font-size:var(--text-sm)">
+          <span class="card-icon success" style="width:22px;height:22px">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+          </span>
+          Склады по артикулу
+        </span>
+        <span id="wh-count-badge" class="topbar-badge"></span>
+      </div>
+
+      <div class="wh-select-all-row">
+        <label style="display:flex;align-items:center;gap:var(--space-2);cursor:pointer;text-transform:none;letter-spacing:0;font-size:var(--text-xs);color:var(--color-text-muted)">
+          <input type="checkbox" id="chk-all-wh" class="wh-checkbox" onchange="toggleAllWh(this)">
+          Выбрать все Группы A
+        </label>
+        <span id="selected-count" style="font-size:var(--text-xs);color:var(--color-text-faint)"></span>
+      </div>
+
+      <div class="wh-table-wrap">
+        <table class="wh-table">
+          <thead>
+            <tr>
+              <th style="width:36px"></th>
+              <th>Склад</th>
+              <th>Группа</th>
+              <th>OOS, %</th>
+              <th>Чистых дней</th>
+              <th>Всего дней</th>
+              <th>Профиль OOS</th>
+            </tr>
+          </thead>
+          <tbody id="wh-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Skeleton for wh loading -->
+    <div id="wh-skeleton" class="hidden" style="margin-top:var(--space-6)">
+      <div class="skel skel-row" style="width:40%;height:10px"></div>
+      <div class="skel skel-row" style="height:36px;margin-top:var(--space-3)"></div>
+      <div class="skel skel-row" style="height:36px"></div>
+      <div class="skel skel-row" style="height:36px"></div>
+    </div>
+  </div>
+
+  <!-- ── CARD 2: Forecast params ── -->
+  <div class="card hidden" id="card-params">
+    <div class="card-header">
+      <span class="card-title">
+        <span class="card-icon gold">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/></svg>
+        </span>
+        Параметры прогноза
+      </span>
+    </div>
+
+    <div class="form-row-3" style="margin-bottom:var(--space-6)">
+      <div class="form-field">
+        <label for="inp-test-days">Тестовое окно (дней)</label>
+        <input id="inp-test-days" class="input" type="number" value="21" min="7" max="60" step="7">
+        <span class="input-hint">Rolling-origin валидация</span>
+      </div>
+      <div class="form-field">
+        <label for="inp-horizon">Горизонт прогноза (дней)</label>
+        <input id="inp-horizon" class="input" type="number" value="28" min="7" max="90" step="7">
+        <span class="input-hint">После окончания теста</span>
+      </div>
+      <div class="form-field">
+        <label for="inp-sarima-d">SARIMA: d (порядок интеграции)</label>
+        <select id="inp-sarima-d" class="select-inp">
+          <option value="auto" selected>Auto (ADF-тест)</option>
+          <option value="0">0 — ряд стационарен</option>
+          <option value="1">1 — первые разности</option>
+        </select>
+        <span class="input-hint">Параметр d модели ARIMA</span>
+      </div>
+    </div>
+
+    <div style="margin-bottom:var(--space-6)">
+      <label style="margin-bottom:var(--space-2);display:block">Модели для сравнения</label>
+      <div class="model-grid">
+        <label class="model-chip sarima-chip checked" id="chip-sarima">
+          <input type="checkbox" id="chk-sarima" checked onchange="toggleChip(this,'chip-sarima')">
+          <span class="chip-dot"></span>
+          SARIMA(p,d,q)(1,1,1)₇
+        </label>
+        <label class="model-chip prophet-chip checked" id="chip-prophet">
+          <input type="checkbox" id="chk-prophet" checked onchange="toggleChip(this,'chip-prophet')">
+          <span class="chip-dot"></span>
+          Prophet + RU-праздники
+        </label>
+        <label class="model-chip naive-chip checked" id="chip-naive">
+          <input type="checkbox" id="chk-naive" checked onchange="toggleChip(this,'chip-naive')">
+          <span class="chip-dot"></span>
+          Naive seasonal (lag=7)
+        </label>
+      </div>
+    </div>
+
+    <div id="banner-params" class="banner"></div>
+
+    <div style="display:flex;align-items:center;gap:var(--space-4);margin-top:var(--space-2)">
+      <button class="btn-run" id="btn-run" onclick="runForecast()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+        Запустить прогноз
+      </button>
+      <span id="run-status" style="font-size:var(--text-xs);color:var(--color-text-muted)"></span>
+    </div>
+  </div>
+
+  <!-- ── CARD 3: Results ── -->
+  <div class="card hidden" id="card-results">
+    <div class="card-header">
+      <span class="card-title">
+        <span class="card-icon blue">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        </span>
+        Результаты прогнозирования
+      </span>
+      <div style="display:flex;gap:var(--space-2)">
+        <button class="btn btn-ghost btn-sm" onclick="exportMetrics()" data-tip="Экспорт метрик в CSV">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          CSV
+        </button>
+        <button class="btn btn-ghost btn-sm" onclick="resetAll()">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+          Сбросить
+        </button>
+      </div>
+    </div>
+
+    <!-- KPI row -->
+    <div class="kpi-row" id="kpi-row"></div>
+
+    <!-- Chart -->
+    <div style="margin-bottom:var(--space-6)">
+      <div class="chart-tabs" id="chart-tabs"></div>
+      <div id="chart-panels"></div>
+      <div class="chart-legend" id="chart-legend"></div>
+    </div>
+
+    <!-- Metrics table -->
+    <div class="card-header" style="margin-bottom:var(--space-3)">
+      <span style="font-size:var(--text-sm);font-weight:600;color:var(--color-text)">Сводная таблица метрик</span>
+      <span style="font-size:var(--text-xs);color:var(--color-text-faint)">Жирным — лучшее значение по складу</span>
+    </div>
+    <div class="table-wrap">
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Склад</th>
+              <th>Модель</th>
+              <th data-tip="Mean Absolute Error">MAE ↓</th>
+              <th data-tip="Root Mean Squared Error">RMSE ↓</th>
+              <th data-tip="Mean Absolute Scaled Error">MASE ↓</th>
+              <th data-tip="Систематическое смещение (+ завышение, - занижение)">Bias</th>
+              <th>Рекомендация</th>
+            </tr>
+          </thead>
+          <tbody id="metrics-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Loading overlay (full card) -->
+  <div class="card hidden" id="card-loading">
+    <div style="padding:var(--space-12) 0;text-align:center">
+      <div style="display:flex;justify-content:center;margin-bottom:var(--space-6)">
+        <svg width="36" height="36" viewBox="0 0 36 36" fill="none" style="animation:spin 1s linear infinite">
+          <circle cx="18" cy="18" r="15" stroke="var(--color-primary-highlight)" stroke-width="3"/>
+          <path d="M18 3a15 15 0 0 1 15 15" stroke="var(--color-primary)" stroke-width="3" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div style="font-weight:600;font-size:var(--text-base);margin-bottom:var(--space-2)" id="loading-title">Запускаю прогноз…</div>
+      <div style="font-size:var(--text-sm);color:var(--color-text-muted)" id="loading-sub">Обучение SARIMA и Prophet по складам Группы A</div>
+      <div style="margin-top:var(--space-6);max-width:300px;margin-inline:auto">
+        <div style="height:4px;background:var(--color-surface-dynamic);border-radius:var(--radius-full);overflow:hidden">
+          <div id="progress-bar" style="height:100%;width:0%;background:var(--color-primary);border-radius:var(--radius-full);transition:width .4s ease"></div>
+        </div>
+        <div id="progress-label" style="font-size:var(--text-xs);color:var(--color-text-faint);margin-top:var(--space-2);text-align:center"></div>
+      </div>
+    </div>
+  </div>
+
+</main>
+</div>
+
+<script>
+const API = 'http://localhost:8000';
+
+// ── State ──────────────────────────────────────
+let warehouseData  = [];   // [{name, oos_ratio, clean_days, total_days}]
+let forecastResult = null; // response from /api/forecast/run
+let charts         = {};   // Chart.js instances keyed by wh name
+
+// ── Theme toggle ───────────────────────────────
+(function initTheme() {
+  const btn  = document.querySelector('[data-theme-toggle]');
+  const root = document.documentElement;
+  let dark   = matchMedia('(prefers-color-scheme:dark)').matches;
+  root.setAttribute('data-theme', dark ? 'dark' : 'light');
+  updateThemeIcon(btn, dark);
+  btn.addEventListener('click', () => {
+    dark = !dark;
+    root.setAttribute('data-theme', dark ? 'dark' : 'light');
+    updateThemeIcon(btn, dark);
+    if (forecastResult) redrawCharts();
+  });
+})();
+
+function updateThemeIcon(btn, dark) {
+  btn.innerHTML = dark
+    ? `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>`
+    : `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`;
+}
+
+// ── Load SKUs ──────────────────────────────────
+async function loadSkus() {
+  const sel = document.getElementById('sel-sku');
+  sel.innerHTML = '<option value="">— загрузка… —</option>';
+  try {
+    const r   = await fetch(`${API}/api/data/skus`);
+    const obj = await r.json();
+    const skus = obj.skus || [];
+    if (!skus.length) {
+      sel.innerHTML = '<option value="">— нет данных в БД —</option>';
+      showBannerEl('banner-sku','warning','Нет артикулов','Сначала загрузите данные в модуле «Сбор данных»');
+      return;
+    }
+    sel.innerHTML = '<option value="">— выберите артикул —</option>' +
+      skus.map(s => `<option value="${s}">${s}</option>`).join('');
+  } catch(e) {
+    sel.innerHTML = '<option value="">— ошибка соединения —</option>';
+    showBannerEl('banner-sku','error','Ошибка API',e.message);
+  }
+}
+
+function onSkuChange() {
+  document.getElementById('wh-section').classList.add('hidden');
+  document.getElementById('card-params').classList.add('hidden');
+  document.getElementById('card-results').classList.add('hidden');
+  clearBanner('banner-sku');
+  setStep(1);
+}
+
+// ── Load Warehouses ────────────────────────────
+async function loadWarehouses() {
+  const sku = document.getElementById('sel-sku').value;
+  if (!sku) { showBannerEl('banner-sku','error','Выберите артикул',''); return; }
+
+  const oosThreshold = parseFloat(document.getElementById('inp-oos-threshold').value) / 100;
+  const minDays      = parseInt(document.getElementById('inp-min-days').value);
+
+  show('wh-skeleton'); hide('wh-section');
+  document.getElementById('btn-load-wh').disabled = true;
+
+  try {
+    // Load warehouse list
+    const r1  = await fetch(`${API}/api/data/warehouses?sku=${sku}`);
+    const obj1 = await r1.json();
+    const whs  = obj1.warehouses || [];
+
+    if (!whs.length) {
+      hide('wh-skeleton');
+      showBannerEl('banner-sku','warning','Нет складов','По этому артикулу нет данных о складах в БД');
+      document.getElementById('btn-load-wh').disabled = false;
+      return;
+    }
+
+    // Load stats to compute OOS per warehouse
+    const r2  = await fetch(`${API}/api/data/stats?sku=${sku}`);
+    const obj2 = await r2.json();
+    const rows = obj2.rows || [];
+
+    // Aggregate OOS per warehouse
+    const whMap = {};
+    for (const row of rows) {
+      const wh = row.warehouse_name;
+      if (!whMap[wh]) whMap[wh] = {total:0, oos:0};
+      whMap[wh].total++;
+      if (row.is_oos) whMap[wh].oos++;
+    }
+
+    warehouseData = whs.map(wh => {
+      const s         = whMap[wh] || {total:0, oos:0};
+      const oos_ratio = s.total ? s.oos / s.total : 1;
+      const clean_days = s.total - s.oos;
+      const group = oos_ratio < oosThreshold && clean_days >= minDays ? 'A'
+                  : oos_ratio < 0.60 ? 'B' : 'C';
+      return { name: wh, oos_ratio, clean_days, total_days: s.total, group };
+    });
+
+    renderWhTable(warehouseData);
+    hide('wh-skeleton');
+    show('wh-section');
+
+    const groupA = warehouseData.filter(w => w.group === 'A');
+    document.getElementById('wh-count-badge').textContent =
+      `${groupA.length} / ${warehouseData.length} складов Группы A`;
+
+    if (groupA.length) {
+      show('card-params');
+      setStep(2);
+      showBannerEl('banner-sku','success','Склады загружены',
+        `Группа A: ${groupA.length} склад(ов) готовы к прогнозированию`);
+    } else {
+      showBannerEl('banner-sku','warning','Нет складов Группы A',
+        'Увеличьте порог OOS или снизьте минимальное число чистых дней');
+    }
+
+  } catch(e) {
+    hide('wh-skeleton');
+    showBannerEl('banner-sku','error','Ошибка загрузки',e.message);
+  }
+
+  document.getElementById('btn-load-wh').disabled = false;
+}
+
+function renderWhTable(data) {
+  const tbody = document.getElementById('wh-tbody');
+  tbody.innerHTML = '';
+  // Sort: A first, then B, then C; within group by oos asc
+  const sorted = [...data].sort((a,b) =>
+    a.group.localeCompare(b.group) || a.oos_ratio - b.oos_ratio
+  );
+
+  for (const w of sorted) {
+    const pct     = (w.oos_ratio * 100).toFixed(1);
+    const barCls  = w.oos_ratio < 0.15 ? 'oos-low' : w.oos_ratio < 0.40 ? 'oos-mid' : 'oos-high';
+    const isA     = w.group === 'A';
+    const badgeCls = w.group === 'A' ? 'badge-a' : w.group === 'B' ? 'badge-b' : 'badge-c';
+    const checked  = isA ? 'checked' : '';
+    const disabled = !isA ? 'disabled' : '';
+
+    tbody.insertAdjacentHTML('beforeend', `
+      <tr>
+        <td>
+          <input type="checkbox" class="wh-checkbox wh-sel" value="${w.name}"
+            ${checked} ${disabled} onchange="updateSelectedCount()">
+        </td>
+        <td style="font-weight:500;color:var(--color-text)">${w.name}</td>
+        <td><span class="group-badge ${badgeCls}">${w.group}</span></td>
+        <td class="td-mono">${pct}%</td>
+        <td class="td-mono">${w.clean_days}</td>
+        <td class="td-mono">${w.total_days}</td>
+        <td>
+          <div class="oos-bar-wrap">
+            <div class="oos-bar ${barCls}" style="width:${Math.min(w.oos_ratio*100,100)}%"></div>
+          </div>
+        </td>
+      </tr>
+    `);
+  }
+  updateSelectedCount();
+}
+
+function toggleAllWh(master) {
+  document.querySelectorAll('.wh-sel:not(:disabled)')
+    .forEach(cb => cb.checked = master.checked);
+  updateSelectedCount();
+}
+
+function updateSelectedCount() {
+  const all  = document.querySelectorAll('.wh-sel:not(:disabled)').length;
+  const sel  = document.querySelectorAll('.wh-sel:not(:disabled):checked').length;
+  document.getElementById('selected-count').textContent =
+    `Выбрано: ${sel} из ${all}`;
+  document.getElementById('chk-all-wh').checked =
+    sel === all && all > 0;
+}
+
+// ── Chips ──────────────────────────────────────
+function toggleChip(input, chipId) {
+  document.getElementById(chipId).classList.toggle('checked', input.checked);
+}
+
+// ── Run Forecast ───────────────────────────────
+async function runForecast() {
+  const sku      = String(document.getElementById('sel-sku').value).trim(); // ← String(), не parseInt
+  const testDays = parseInt(document.getElementById('inp-test-days').value) || 14;
+  const horizon  = parseInt(document.getElementById('inp-horizon').value)   || 28;
+
+  const sarimaDRaw = document.getElementById('inp-sarima-d').value;
+  const sarimaD    = sarimaDRaw === 'auto' ? null : parseInt(sarimaDRaw);
+
+  // oos_threshold берём из инпута (если есть) или дефолт 0.30
+  const oosInput = document.getElementById('inp-oos-threshold');
+  const oosThreshold = parseFloat(document.getElementById('inp-oos-threshold')?.value || 30) / 100;
+
+  const models = [];
+  if (document.getElementById('chk-sarima').checked)  models.push('sarima');
+  if (document.getElementById('chk-prophet').checked) models.push('prophet');
+  if (document.getElementById('chk-naive').checked)   models.push('naive');
+
+  if (!sku) {
+    showBannerEl('banner-params','error','Не выбран артикул','Выберите артикул из списка');
+    return;
+  }
+  if (!models.length) {
+    showBannerEl('banner-params','error','Нет выбранных моделей','Выберите хотя бы одну модель');
+    return;
+  }
+
+  clearBanner('banner-params');
+  hide('card-results');
+  show('card-loading');
+  document.getElementById('btn-run').disabled = true;
+
+  // Прогресс-бар
+  let progress = 0;
+  const steps = [
+    'Подготовка данных…','ADF-тест / STL-декомпозиция…',
+    'Обучение SARIMA…','Обучение Prophet…','Расчёт метрик…','Готово'
+  ];
+  let stepIdx = 0;
+  const ticker = setInterval(() => {
+    progress = Math.min(progress + 100 / (steps.length * 8), 92);
+    if (progress > (stepIdx + 1) / steps.length * 95)
+      stepIdx = Math.min(stepIdx + 1, steps.length - 1);
+    document.getElementById('loading-sub').textContent = steps[stepIdx];
+    document.getElementById('progress-bar').style.width = progress + '%';
+  }, 300);
+
+  try {
+    const resp = await fetch(`${API}/api/forecast/run`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        sku,                          // строка — обязательно
+        test_days:     testDays,
+        horizon,
+        oos_threshold: oosThreshold,  // передаём явно
+        models,
+        sarima_d:      sarimaD        // бэкенд проигнорирует, но не сломает
+      })
+    });
+
+    clearInterval(ticker);
+    document.getElementById('progress-bar').style.width = '100%';
+
+    const data = await resp.json().catch(() => null);
+
+    if (!resp.ok) {
+      let msg = `HTTP ${resp.status}`;
+      if (data?.detail) {
+        if (typeof data.detail === 'string') {
+          msg = data.detail;
+        } else if (Array.isArray(data.detail)) {
+          msg = data.detail
+            .map(e => `${(e.loc || []).slice(1).join('.')} — ${e.msg}`)
+            .join('\n');
+        } else if (data.detail.message) {
+          msg = data.detail.message;
+          // Показываем пропущенные склады, если есть
+          if (data.detail.skipped?.length) {
+            const skippedNames = data.detail.skipped
+              .map(s => `${s.warehouse}: ${s.reason}`)
+              .join('\n');
+            msg += `\n\nПропущено складов:\n${skippedNames}`;
+          }
+        } else {
+          msg = JSON.stringify(data.detail, null, 2);
+        }
+      }
+      throw new Error(msg);
+    }
+
+    forecastResult = data;
+    hide('card-loading');
+    renderResults(forecastResult);
+    show('card-results');
+    setStep(3);
+    document.getElementById('card-results').scrollIntoView({ behavior:'smooth', block:'start' });
+
+  } catch (e) {
+    clearInterval(ticker);
+    hide('card-loading');
+    showBannerEl('banner-params', 'error', 'Ошибка прогноза', e.message);
+    document.getElementById('btn-run').disabled = false;
+  }
+}
+// ── Render Results ─────────────────────────────
+function renderResults(data) {
+  renderKPI(data);
+  renderCharts(data);
+  renderMetricsTable(data);
+}
+
+function renderKPI(data) {
+  const results = data.results || [];
+  if (!results.length) return;
+
+  // Pick best model by MASE for each warehouse, then average
+  let totalMae=0, totalMase=0, n=0, biasViolations=0;
+  for (const wh of results) {
+    const models = Object.values(wh.models || {});
+    if (!models.length) continue;
+    const best = models.reduce((a,b) => a.metrics.MASE < b.metrics.MASE ? a : b);
+    totalMae  += best.metrics.MAE;
+    totalMase += best.metrics.MASE;
+    n++;
+    if (Math.abs(best.metrics.Bias) > 1) biasViolations++;
+  }
+  const avgMae  = n ? (totalMae/n).toFixed(2) : '—';
+  const avgMase = n ? (totalMase/n).toFixed(2) : '—';
+  const maseGood = avgMase < 1;
+  const biasOk   = biasViolations === 0;
+
+  document.getElementById('kpi-row').innerHTML = `
+    <div class="kpi-card">
+      <div class="kpi-label">Складов в прогнозе</div>
+      <div class="kpi-value kpi-info">${results.length}</div>
+      <div class="kpi-sub">Группа A</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Ср. MAE (лучшая модель)</div>
+      <div class="kpi-value">${avgMae}</div>
+      <div class="kpi-sub">заказов/день</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Ср. MASE</div>
+      <div class="kpi-value ${maseGood ? 'kpi-good' : 'kpi-warn'}">${avgMase}</div>
+      <div class="kpi-sub">${maseGood ? 'лучше naive ✓' : 'хуже naive ✗'}</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Смещение (Bias)</div>
+      <div class="kpi-value ${biasOk ? 'kpi-good' : 'kpi-warn'}">${biasOk ? 'OK' : biasViolations + ' склад(а)'}</div>
+      <div class="kpi-sub">${biasOk ? 'нет систем. ошибки' : 'систем. ошибка'}</div>
+    </div>
+  `;
+}
+
+const MODEL_COLORS = {
+  sarima: '#2563eb',
+  prophet: '#16a34a',
+  naive: '#9ca3af',
+};
+const MODEL_LABELS = {
+  sarima: 'SARIMA',
+  prophet: 'Prophet',
+  naive: 'Naive (lag=7)',
+};
+
+function getChartColors() {
+  const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+  return {
+    grid:   dark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)',
+    ticks:  dark ? '#797876' : '#7a7974',
+    actual: dark ? '#e8af34' : '#b45309',
+    train:  dark ? '#5a5957' : '#bab9b4',
+  };
+}
+
+function renderCharts(data) {
+  const results = data.results || [];
+  const tabsEl   = document.getElementById('chart-tabs');
+  const panelsEl = document.getElementById('chart-panels');
+
+  // Destroy old instances
+  Object.values(charts).forEach(c => c.destroy());
+  charts = {};
+  tabsEl.innerHTML   = '';
+  panelsEl.innerHTML = '';
+
+  results.forEach((wh, i) => {
+    const tabId   = `tab-${i}`;
+    const panelId = `panel-${i}`;
+    const canvasId = `canvas-${i}`;
+
+    tabsEl.insertAdjacentHTML('beforeend',
+      `<button class="chart-tab ${i===0?'active':''}" onclick="switchChartTab(${i})" id="${tabId}">${wh.warehouse}</button>`
+    );
+
+    panelsEl.insertAdjacentHTML('beforeend', `
+      <div class="chart-panel ${i===0?'active':''}" id="${panelId}">
+        <div class="chart-container">
+          <canvas id="${canvasId}"></canvas>
+        </div>
+      </div>
+    `);
+
+    buildChart(canvasId, wh);
+  });
+
+  // Legend
+  const legendEl = document.getElementById('chart-legend');
+  legendEl.innerHTML = `
+    <div class="legend-item">
+      <div class="legend-line" style="background:${getChartColors().train}"></div>
+      История (train)
+    </div>
+    <div class="legend-item">
+      <div class="legend-line" style="background:${getChartColors().actual}"></div>
+      Факт (test)
+    </div>
+    ${Object.entries(MODEL_COLORS).map(([k,c]) => `
+      <div class="legend-item">
+        <div class="legend-line" style="background:${c}"></div>
+        ${MODEL_LABELS[k]}
+      </div>
+    `).join('')}
+  `;
+}
+
+function buildChart(canvasId, wh) {
+  const colors = getChartColors();
+  const ctx = document.getElementById(canvasId);
+  if (!ctx) return;
+
+  const trainDates = wh.dates_train || [];
+  const testDates  = wh.dates_test  || [];
+  // Show last 60 train days for clarity
+  const trainSlice = trainDates.slice(-60);
+  const trainVals  = (wh.actual_train || []).slice(-60);
+
+  const allLabels = [...trainSlice, ...testDates];
+
+  const datasets = [
+    {
+      label: 'История',
+      data: [...trainVals, ...Array(testDates.length).fill(null)],
+      borderColor: colors.train,
+      borderWidth: 1.5,
+      pointRadius: 0,
+      tension: 0.2,
+    },
+    {
+      label: 'Факт',
+      data: [...Array(trainSlice.length).fill(null), ...(wh.actual_test || [])],
+      borderColor: colors.actual,
+      borderWidth: 2,
+      pointRadius: 0,
+      tension: 0.2,
+    }
+  ];
+
+  for (const [modelKey, modelData] of Object.entries(wh.models || {})) {
+    const fcTest   = modelData.forecast_test   || [];
+    const fcFuture = modelData.forecast_future || [];
+    const futureDates = modelData.dates_future || [];
+
+    // Линия прогноза на тест-период
+    datasets.push({
+      label: MODEL_LABELS[modelKey] || modelKey,
+      data: [...Array(trainSlice.length).fill(null), ...fcTest.slice(0, testDates.length)],
+      borderColor: MODEL_COLORS[modelKey] || '#888',
+      borderWidth: 2,
+      borderDash: modelKey === 'naive' ? [4, 3] : [],
+      pointRadius: 0,
+      tension: 0.2,
+    });
+
+    // Линия прогноза на будущий горизонт (после test-периода)
+    if (fcFuture.length) {
+      allLabels.push(...futureDates);
+      datasets.forEach(d => {
+        if (d.data.length < allLabels.length)
+          d.data.push(...Array(allLabels.length - d.data.length).fill(null));
+      });
+      datasets.push({
+        label: `${MODEL_LABELS[modelKey] || modelKey} (прогноз)`,
+        data: [
+          ...Array(trainSlice.length + testDates.length).fill(null),
+          ...fcFuture
+        ],
+        borderColor: MODEL_COLORS[modelKey] || '#888',
+        borderWidth: 1.5,
+        borderDash: [6, 3],
+        pointRadius: 0,
+        tension: 0.2,
+      });
+    }
+  }
+
+  charts[wh.warehouse] = new Chart(ctx, {
+    type: 'line',
+    data: { labels: allLabels, datasets },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: 'var(--color-surface)',
+          titleColor: 'var(--color-text)',
+          bodyColor: 'var(--color-text-muted)',
+          borderColor: 'var(--color-border)',
+          borderWidth: 1,
+          padding: 10,
+          callbacks: {
+            label: ctx => `${ctx.dataset.label}: ${ctx.parsed.y !== null ? ctx.parsed.y.toFixed(1) : '—'}`
+          }
+        }
+      },
+      scales: {
+        x: {
+          grid: { color: colors.grid },
+          ticks: {
+            color: colors.ticks, font: { size: 10 }, maxTicksLimit: 12,
+            maxRotation: 45,
+          }
+        },
+        y: {
+          grid: { color: colors.grid },
+          ticks: { color: colors.ticks, font: { size: 10 } },
+          title: { display: true, text: 'Заказы', color: colors.ticks, font: { size: 10 } }
+        }
+      }
+    }
+  });
+}
+
+function switchChartTab(idx) {
+  document.querySelectorAll('.chart-tab').forEach((t,i) =>
+    t.classList.toggle('active', i === idx));
+  document.querySelectorAll('.chart-panel').forEach((p,i) =>
+    p.classList.toggle('active', i === idx));
+}
+
+function redrawCharts() {
+  if (!forecastResult) return;
+  Object.values(charts).forEach(c => c.destroy());
+  charts = {};
+  renderCharts(forecastResult);
+}
+
+// ── Metrics Table ──────────────────────────────
+function renderMetricsTable(data) {
+  const tbody = document.getElementById('metrics-tbody');
+  tbody.innerHTML = '';
+  const results = data.results || [];
+
+  for (const wh of results) {
+    const models = Object.entries(wh.models || {});
+    if (!models.length) continue;
+
+    // Find best MASE
+    const bestMase = Math.min(...models.map(([,m]) => m.metrics.MASE));
+    const bestMae  = Math.min(...models.map(([,m]) => m.metrics.MAE));
+
+    models.forEach(([key, mdata], mi) => {
+      const m   = mdata.metrics;
+      const isBest = m.MASE === bestMase;
+      const biasCls = Math.abs(m.Bias) > 2 ? 'style="color:var(--color-warning)"'
+                    : Math.abs(m.Bias) > 1 ? 'style="color:var(--color-gold)"' : '';
+      const recommend = isBest
+        ? `<span style="font-size:11px;background:var(--color-primary-highlight);color:var(--color-primary);padding:1px 7px;border-radius:var(--radius-full);font-weight:600">✓ Best</span>`
+        : '—';
+
+      tbody.insertAdjacentHTML('beforeend', `
+        <tr>
+          ${mi === 0 ? `<td class="td-warehouse" rowspan="${models.length}">${wh.warehouse}</td>` : ''}
+          <td><span class="model-dot dot-${key}">${MODEL_LABELS[key] || key}</span></td>
+          <td class="td-mono ${m.MAE === bestMae ? 'td-best' : ''}">${m.MAE.toFixed(2)}</td>
+          <td class="td-mono">${m.RMSE.toFixed(2)}</td>
+          <td class="td-mono ${isBest ? 'td-best' : ''}">${m.MASE.toFixed(2)}</td>
+          <td class="td-mono" ${biasCls}>${m.Bias > 0 ? '+' : ''}${m.Bias.toFixed(2)}</td>
+          <td>${recommend}</td>
+        </tr>
+      `);
+    });
+  }
+}
+
+// ── Export ─────────────────────────────────────
+function exportMetrics() {
+  if (!forecastResult) return;
+  const rows = [['Склад','Модель','MAE','RMSE','MASE','Bias']];
+  for (const wh of (forecastResult.results || [])) {
+    for (const [key, mdata] of Object.entries(wh.models || {})) {
+      const m = mdata.metrics;
+      rows.push([wh.warehouse, MODEL_LABELS[key]||key, m.MAE, m.RMSE, m.MASE, m.Bias]);
+    }
+  }
+  const csv = rows.map(r => r.join(',')).join('\n');
+  const blob = new Blob([csv], {type:'text/csv'});
+  const a    = document.createElement('a');
+  a.href     = URL.createObjectURL(blob);
+  a.download = `metrics_${document.getElementById('sel-sku').value}_${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();
+}
+
+// ── Helpers ────────────────────────────────────
+function showBannerEl(id, type, title, msg) {
+  const el = document.getElementById(id);
+  const icons = {
+    success: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="20 6 9 17 4 12"/></svg>`,
+    error:   `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>`,
+    warning: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`,
+    info:    `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>`,
+  };
+  el.className = `banner show ${type}`;
+  el.innerHTML = `<span class="banner-icon">${icons[type]||''}</span>
+    <div><div class="banner-title">${title}</div>${msg?`<div class="banner-msg">${msg}</div>`:''}
+    </div>`;
+}
+
+function clearBanner(id) {
+  const el = document.getElementById(id);
+  el.className = 'banner';
+  el.innerHTML = '';
+}
+
+function show(id) { document.getElementById(id).classList.remove('hidden'); }
+function hide(id) { document.getElementById(id).classList.add('hidden'); }
+
+function setStep(n) {
+  for (let i = 1; i <= 3; i++) {
+    const el = document.getElementById(`step-${i}`);
+    el.classList.remove('active','done');
+    if (i < n)  el.classList.add('done');
+    if (i === n) el.classList.add('active');
+  }
+}
+
+function resetAll() {
+  hide('card-results');
+  hide('card-loading');
+  forecastResult = null;
+  Object.values(charts).forEach(c => c.destroy());
+  charts = {};
+  document.getElementById('btn-run').disabled = false;
+  setStep(2);
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+
+// ── Init ───────────────────────────────────────
+loadSkus();
+</script>
+</body>
+</html>

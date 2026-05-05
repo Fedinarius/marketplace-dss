@@ -1,0 +1,990 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="light">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Marketplace DSS — МКО</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300..700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <style>
+
+:root,[data-theme="light"]{
+  --color-bg:#f7f6f2;--color-surface:#f9f8f5;--color-surface-2:#fbfbf9;
+  --color-surface-offset:#f3f0ec;--color-surface-dynamic:#e6e4df;
+  --color-divider:#dcd9d5;--color-border:#d4d1ca;
+  --color-text:#28251d;--color-text-muted:#7a7974;--color-text-faint:#bab9b4;
+  --color-primary:#01696f;--color-primary-hover:#0c4e54;--color-primary-active:#0f3638;
+  --color-primary-highlight:#cedcd8;
+  --color-success:#437a22;--color-success-highlight:#d4dfcc;
+  --color-warning:#964219;--color-warning-highlight:#ddcfc6;
+  --color-error:#a12c7b;--color-error-highlight:#e0ced7;
+  --color-gold:#d19900;--color-gold-highlight:#e9e0c6;
+  --color-blue:#006494;--color-blue-highlight:#c6d8e4;
+  --radius-sm:.375rem;--radius-md:.5rem;--radius-lg:.75rem;--radius-xl:1rem;--radius-full:9999px;
+  --shadow-sm:0 1px 2px oklch(0.2 0.01 80/.06);
+  --shadow-md:0 4px 12px oklch(0.2 0.01 80/.08);
+  --shadow-lg:0 12px 32px oklch(0.2 0.01 80/.12);
+  --transition:180ms cubic-bezier(0.16,1,0.3,1);
+  --text-xs:clamp(.75rem,.7rem + .25vw,.875rem);
+  --text-sm:clamp(.875rem,.8rem + .35vw,1rem);
+  --text-base:clamp(1rem,.95rem + .25vw,1.125rem);
+  --text-lg:clamp(1.125rem,1rem + .75vw,1.5rem);
+  --text-xl:clamp(1.5rem,1.2rem + 1.25vw,2.25rem);
+  --font-body:Inter,Helvetica Neue,sans-serif;
+  --font-mono:JetBrains Mono,monospace;
+  --space-1:.25rem;--space-2:.5rem;--space-3:.75rem;--space-4:1rem;
+  --space-5:1.25rem;--space-6:1.5rem;--space-8:2rem;--space-10:2.5rem;
+  --space-12:3rem;--space-16:4rem;--content-default:1100px;
+}
+[data-theme="dark"]{
+  --color-bg:#171614;--color-surface:#1c1b19;--color-surface-2:#201f1d;
+  --color-surface-offset:#1d1c1a;--color-surface-dynamic:#2d2c2a;
+  --color-divider:#262523;--color-border:#393836;
+  --color-text:#cdccca;--color-text-muted:#797876;--color-text-faint:#5a5957;
+  --color-primary:#4f98a3;--color-primary-hover:#227f8b;
+  --color-primary-highlight:#313b3b;
+  --color-success:#6daa45;--color-success-highlight:#3a4435;
+  --color-warning:#bb653b;--color-warning-highlight:#564942;
+  --color-error:#d163a7;--color-error-highlight:#4c3d46;
+  --color-gold:#e8af34;--color-gold-highlight:#4d4332;
+  --color-blue:#5591c7;--color-blue-highlight:#3a4550;
+  --shadow-sm:0 1px 2px oklch(0 0 0/.2);
+  --shadow-md:0 4px 12px oklch(0 0 0/.3);
+  --shadow-lg:0 12px 32px oklch(0 0 0/.4);
+}
+@media(prefers-color-scheme:dark){:root:not([data-theme]){
+  --color-bg:#171614;--color-surface:#1c1b19;--color-surface-2:#201f1d;
+  --color-surface-offset:#1d1c1a;--color-surface-dynamic:#2d2c2a;
+  --color-divider:#262523;--color-border:#393836;
+  --color-text:#cdccca;--color-text-muted:#797876;--color-text-faint:#5a5957;
+  --color-primary:#4f98a3;--color-primary-highlight:#313b3b;
+  --color-success:#6daa45;
+  --shadow-sm:0 1px 2px oklch(0 0 0/.2);
+  --shadow-md:0 4px 12px oklch(0 0 0/.3);
+}}
+
+/* ═══════════════════════════════════════════════  RESET  */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;scroll-behavior:smooth}
+body{min-height:100dvh;font-family:var(--font-body);font-size:var(--text-sm);
+  color:var(--color-text);background:var(--color-bg);line-height:1.55}
+img,svg{display:block;max-width:100%}
+input,button,select{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:none}
+table{border-collapse:collapse;width:100%}
+::selection{background:oklch(from var(--color-primary) l c h/.2)}
+:focus-visible{outline:2px solid var(--color-primary);outline-offset:3px;border-radius:var(--radius-sm)}
+
+/* ═══════════════════════════════════════════════  SHELL  */
+.shell{display:grid;grid-template-rows:auto 1fr;min-height:100dvh}
+.topbar{display:flex;align-items:center;gap:var(--space-4);
+  padding:0 var(--space-8);height:52px;
+  background:var(--color-surface);border-bottom:1px solid var(--color-divider);
+  position:sticky;top:0;z-index:100}
+.topbar-logo{display:flex;align-items:center;gap:var(--space-3);
+  text-decoration:none;color:var(--color-text)}
+.topbar-logo svg{flex-shrink:0}
+.topbar-title{font-weight:600;font-size:var(--text-sm);letter-spacing:-.01em}
+.topbar-subtitle{font-size:var(--text-xs);color:var(--color-text-muted)}
+.topbar-nav{display:flex;align-items:center;gap:var(--space-1);margin-left:var(--space-4)}
+.nav-link{display:flex;align-items:center;gap:var(--space-2);height:52px;
+  padding:0 var(--space-4);font-size:var(--text-xs);font-weight:500;
+  color:var(--color-text-muted);text-decoration:none;
+  border-bottom:2px solid transparent;
+  transition:color var(--transition),border-color var(--transition)}
+.nav-link:hover{color:var(--color-text)}
+.nav-link.active{color:var(--color-primary);border-bottom-color:var(--color-primary)}
+.topbar-sep{flex:1}
+.topbar-badge{font-size:var(--text-xs);font-weight:500;padding:2px var(--space-2);
+  border-radius:var(--radius-full);background:var(--color-primary-highlight);color:var(--color-primary)}
+.theme-btn{width:32px;height:32px;display:flex;align-items:center;justify-content:center;
+  border-radius:var(--radius-md);color:var(--color-text-muted);
+  transition:background var(--transition),color var(--transition)}
+.theme-btn:hover{background:var(--color-surface-offset);color:var(--color-text)}
+.main{max-width:var(--content-default);margin-inline:auto;padding:var(--space-8) var(--space-6);width:100%}
+
+/* ═══════════════════════════════════════════════  PAGE HEADER  */
+.page-header{margin-bottom:var(--space-8)}
+.page-title{font-size:var(--text-xl);font-weight:700;letter-spacing:-.02em;line-height:1.2}
+.page-desc{margin-top:var(--space-2);color:var(--color-text-muted);font-size:var(--text-sm);max-width:56ch}
+
+/* ═══════════════════════════════════════════════  STEPPER  */
+.stepper{display:flex;align-items:center;gap:0;margin-bottom:var(--space-8);overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.stepper::-webkit-scrollbar{display:none}
+.step{display:flex;align-items:center;gap:var(--space-3);
+  padding:var(--space-3) var(--space-5);
+  background:var(--color-surface);border:1px solid var(--color-border);
+  font-size:var(--text-xs);font-weight:500;color:var(--color-text-muted);white-space:nowrap}
+.step:first-child{border-radius:var(--radius-lg) 0 0 var(--radius-lg)}
+.step:last-child{border-radius:0 var(--radius-lg) var(--radius-lg) 0}
+.step+.step{border-left:none}
+.step-num{width:20px;height:20px;border-radius:var(--radius-full);
+  background:var(--color-surface-dynamic);
+  display:flex;align-items:center;justify-content:center;
+  font-size:10px;font-weight:700;flex-shrink:0}
+.step.active{background:var(--color-primary-highlight);color:var(--color-primary);
+  border-color:var(--color-primary-highlight)}
+.step.active .step-num{background:var(--color-primary);color:#fff}
+.step.done{color:var(--color-success)}
+.step.done .step-num{background:var(--color-success-highlight);color:var(--color-success)}
+
+/* ═══════════════════════════════════════════════  CARDS  */
+.card{background:var(--color-surface);border:1px solid var(--color-border);
+  border-radius:var(--radius-xl);padding:var(--space-6);box-shadow:var(--shadow-sm)}
+.card+.card{margin-top:var(--space-6)}
+.mko-top-row > .card+.card{margin-top:0}
+.card-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:var(--space-5)}
+.card-title{font-weight:600;font-size:var(--text-base);display:flex;align-items:center;gap:var(--space-2)}
+.card-icon{width:28px;height:28px;border-radius:var(--radius-md);
+  background:var(--color-primary-highlight);
+  display:flex;align-items:center;justify-content:center;
+  color:var(--color-primary);flex-shrink:0}
+.card-icon.gold{background:var(--color-gold-highlight);color:var(--color-gold)}
+.card-icon.success{background:var(--color-success-highlight);color:var(--color-success)}
+.card-icon.blue{background:var(--color-blue-highlight);color:var(--color-blue)}
+
+/* ═══════════════════════════════════════════════  FORM  */
+.form-field{display:flex;flex-direction:column;gap:var(--space-1)}
+.form-field+.form-field{margin-top:var(--space-4)}
+label{font-size:var(--text-xs);font-weight:500;color:var(--color-text-muted);
+  letter-spacing:.02em;text-transform:uppercase}
+.input,.select-inp{height:38px;padding:0 var(--space-3);
+  background:var(--color-surface-2);border:1px solid var(--color-border);
+  border-radius:var(--radius-md);font-size:var(--text-sm);width:100%;box-sizing:border-box;
+  transition:border-color var(--transition),box-shadow var(--transition)}
+.input:focus,.select-inp:focus{
+  border-color:var(--color-primary);
+  box-shadow:0 0 0 3px oklch(from var(--color-primary) l c h/.12);outline:none}
+.input::placeholder{color:var(--color-text-faint)}
+.input-hint{font-size:var(--text-xs);color:var(--color-text-faint);margin-top:3px}
+
+/* ═══════════════════════════════════════════════  BUTTONS  */
+.btn{display:inline-flex;align-items:center;gap:var(--space-2);
+  height:38px;padding:0 var(--space-5);
+  border-radius:var(--radius-md);font-size:var(--text-sm);font-weight:500;
+  transition:background var(--transition),box-shadow var(--transition),transform var(--transition);
+  white-space:nowrap}
+.btn:active{transform:translateY(1px)}
+.btn-primary{background:var(--color-primary);color:#fff}
+.btn-primary:hover:not(:disabled){background:var(--color-primary-hover);box-shadow:var(--shadow-md)}
+.btn-primary:disabled{opacity:.5;cursor:not-allowed}
+.btn-ghost{background:transparent;color:var(--color-text-muted);border:1px solid var(--color-border)}
+.btn-ghost:hover{background:var(--color-surface-offset);color:var(--color-text)}
+.btn-ghost:disabled{opacity:.5;cursor:not-allowed}
+.btn-sm{height:30px;padding:0 var(--space-3);font-size:var(--text-xs)}
+.btn-run{height:44px;padding:0 var(--space-8);font-size:var(--text-base);font-weight:600;
+  background:var(--color-primary);color:#fff;border-radius:var(--radius-lg);
+  display:flex;align-items:center;justify-content:center;gap:var(--space-2);
+  transition:background var(--transition),box-shadow var(--transition),transform var(--transition)}
+.btn-run:hover:not(:disabled){background:var(--color-primary-hover);box-shadow:var(--shadow-lg)}
+.btn-run:active{transform:translateY(1px)}
+.btn-run:disabled{opacity:.45;cursor:not-allowed}
+
+/* ═══════════════════════════════════════════════  BANNER  */
+.banner{display:none;align-items:flex-start;gap:var(--space-3);
+  padding:var(--space-4);border-radius:var(--radius-lg);margin-top:var(--space-4);
+  font-size:var(--text-sm)}
+.banner.show{display:flex}
+.banner-icon{flex-shrink:0;margin-top:1px}
+.banner-title{font-weight:600;margin-bottom:2px}
+.banner-msg{color:var(--color-text-muted);font-size:var(--text-xs);margin-top:2px}
+.banner.success{background:var(--color-success-highlight);color:var(--color-success)}
+.banner.warning{background:var(--color-warning-highlight);color:var(--color-warning)}
+.banner.error{background:var(--color-error-highlight);color:var(--color-error)}
+.banner.info{background:var(--color-primary-highlight);color:var(--color-primary)}
+
+/* ═══════════════════════════════════════════════  KPI  */
+.kpi-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:var(--space-4);margin-bottom:var(--space-6)}
+.kpi-card{background:var(--color-surface-2);border:1px solid var(--color-border);
+  border-radius:var(--radius-lg);padding:var(--space-4)}
+.kpi-label{font-size:var(--text-xs);color:var(--color-text-muted);
+  text-transform:uppercase;letter-spacing:.04em;font-weight:500}
+.kpi-value{font-size:var(--text-lg);font-weight:700;font-variant-numeric:tabular-nums;
+  margin-top:var(--space-1);line-height:1.2}
+.kpi-sub{font-size:var(--text-xs);color:var(--color-text-faint);margin-top:2px}
+.kpi-good{color:var(--color-success)}
+.kpi-warn{color:var(--color-warning)}
+.kpi-info{color:var(--color-primary)}
+
+/* ═══════════════════════════════════════════════  CHART TABS  */
+.chart-tabs{display:flex;gap:var(--space-1);border-bottom:1px solid var(--color-divider);margin-bottom:var(--space-5)}
+.chart-tab{padding:var(--space-2) var(--space-4);font-size:var(--text-xs);font-weight:500;
+  color:var(--color-text-muted);border-bottom:2px solid transparent;
+  transition:color var(--transition),border-color var(--transition);white-space:nowrap}
+.chart-tab:hover{color:var(--color-text)}
+.chart-tab.active{color:var(--color-primary);border-bottom-color:var(--color-primary)}
+.chart-panel{display:none}
+.chart-panel.active{display:block}
+
+/* ═══════════════════════════════════════════════  TABLE  */
+.table-wrap{overflow-x:auto;border-radius:var(--radius-lg);border:1px solid var(--color-border)}
+.table-scroll{max-height:440px;overflow-y:auto}
+table th,table td{padding:var(--space-2) var(--space-4);text-align:left;white-space:nowrap}
+table th{font-size:var(--text-xs);font-weight:600;text-transform:uppercase;letter-spacing:.04em;
+  color:var(--color-text-muted);background:var(--color-surface-offset);
+  border-bottom:1px solid var(--color-divider);position:sticky;top:0}
+table tbody tr{border-bottom:1px solid var(--color-divider);transition:background var(--transition)}
+table tbody tr:last-child{border-bottom:none}
+table tbody tr:hover{background:var(--color-surface-offset)}
+table td{font-size:var(--text-xs);font-variant-numeric:tabular-nums lining-nums}
+.td-mono{font-family:var(--font-mono);color:var(--color-text-muted)}
+.td-best{font-weight:700;color:var(--color-primary)}
+.td-wh{font-weight:500;color:var(--color-text)}
+
+/* ═══════════════════════════════════════════════  MISC  */
+.section-divider{height:1px;background:var(--color-divider);margin:var(--space-6) 0}
+.hidden{display:none!important}
+[data-tip]{position:relative}
+[data-tip]:hover::after{content:attr(data-tip);position:absolute;bottom:calc(100% + 6px);left:50%;
+  transform:translateX(-50%);background:var(--color-text);color:var(--color-bg);
+  font-size:11px;white-space:nowrap;padding:3px 8px;border-radius:var(--radius-sm);
+  pointer-events:none;z-index:200}
+@keyframes shimmer{0%{background-position:-200% 0}100%{background-position:200% 0}}
+.skel{background:linear-gradient(90deg,var(--color-surface-offset) 25%,var(--color-surface-dynamic) 50%,var(--color-surface-offset) 75%);
+  background-size:200% 100%;animation:shimmer 1.5s ease-in-out infinite;border-radius:var(--radius-sm)}
+.skel-row{height:14px;margin-bottom:var(--space-3)}
+@keyframes spin{to{transform:rotate(360deg)}}
+.spinner{width:16px;height:16px;border:2px solid transparent;
+  border-top-color:currentColor;border-radius:50%;animation:spin .7s linear infinite;flex-shrink:0}
+
+/* ═══════════════════════════════════════════════  MKO-SPECIFIC  */
+/* Two-column layout */
+/* Top row: cards side by side, equal height */
+.mko-top-row{display:grid;grid-template-columns:1fr 1fr;gap:var(--space-6);margin-bottom:var(--space-6);align-items:stretch}
+@media(max-width:760px){.mko-top-row{grid-template-columns:1fr}}
+/* Cards inside top-row fill the full grid cell height */
+.mko-top-row > .card{display:flex;flex-direction:column;min-height:0}
+/* SKU tag area stretches to fill remaining card space */
+.mko-top-row .sku-tag-area{flex:1;align-content:flex-start}
+/* Run button row */
+.mko-run-row{margin-bottom:var(--space-6)}
+
+/* SKU tags */
+.sku-tag-area{display:flex;flex-wrap:wrap;gap:var(--space-2);
+  min-height:38px;padding:var(--space-2);
+  background:var(--color-surface-2);border:1px solid var(--color-border);
+  border-radius:var(--radius-md);margin-top:var(--space-2)}
+.sku-tag{display:inline-flex;align-items:center;gap:4px;
+  padding:2px 8px 2px 10px;
+  background:var(--color-primary-highlight);color:var(--color-primary);
+  border-radius:var(--radius-full);font-size:var(--text-xs);font-weight:500}
+.sku-tag button{background:none;border:none;cursor:pointer;padding:0;
+  line-height:1;color:var(--color-primary);font-size:14px}
+.sku-tag-placeholder{font-size:var(--text-xs);color:var(--color-text-faint);
+  align-self:center;padding:0 var(--space-1)}
+.sku-add-row{display:flex;gap:var(--space-2);align-items:center}
+.sku-add-row .input{flex:1;min-width:0}
+.sku-add-row .btn{flex-shrink:0;white-space:nowrap}
+
+/* Alpha slider */
+.alpha-row{display:flex;align-items:center;gap:var(--space-3)}
+.alpha-row input[type=range]{flex:1;accent-color:var(--color-primary)}
+.alpha-val{font-size:var(--text-sm);font-weight:600;min-width:40px;
+  text-align:right;color:var(--color-primary)}
+
+/* Weights row */
+.weights-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space-3);margin-top:var(--space-2);align-items:end}
+.weight-field{display:flex;flex-direction:column;gap:4px;min-width:0}
+.weight-field label{text-transform:none;letter-spacing:0;font-size:var(--text-xs);color:var(--color-text-muted)}
+.weight-field .input{width:100%;min-width:0}
+
+/* Advanced details */
+details{border:1px solid var(--color-divider);border-radius:var(--radius-md);
+  padding:var(--space-2) var(--space-3);background:var(--color-surface-offset);
+  overflow:hidden;box-sizing:border-box}
+details summary{font-size:var(--text-xs);color:var(--color-text-muted);cursor:pointer;
+  padding:var(--space-2) 0;list-style:none;user-select:none}
+details summary::-webkit-details-marker{display:none}
+details summary::before{content:'▶ ';font-size:9px}
+details[open] summary::before{content:'▼ '}
+details[open]{padding-bottom:var(--space-3)}
+.adv-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-3);margin-top:var(--space-3);align-items:end}
+.adv-grid .form-field{min-width:0}
+.adv-grid .input{width:100%;min-width:0}
+@media(max-width:480px){.adv-grid{grid-template-columns:1fr}}
+
+/* Coverage bar */
+.cov-bar-wrap{width:70px}
+.cov-bar{height:6px;border-radius:3px;background:var(--color-surface-dynamic);overflow:hidden}
+.cov-bar-fill{height:100%;border-radius:3px;transition:width .4s ease}
+.cov-high{background:var(--color-success)}
+.cov-mid{background:var(--color-warning)}
+.cov-low{background:var(--color-error)}
+.sku-badges{display:flex;flex-wrap:wrap;gap:3px}
+.badge-sku{display:inline-block;padding:1px 6px;border-radius:var(--radius-full);
+  font-size:11px;background:var(--color-surface-dynamic);color:var(--color-text-muted)}
+.badge-sku b{color:var(--color-text)}
+
+/* Pareto chart */
+.pareto-wrap{position:relative;height:340px}
+
+/* Warn list */
+.warn-list{list-style:none;display:flex;flex-direction:column;gap:4px;padding:0}
+.warn-list li{font-size:var(--text-xs);color:var(--color-warning);
+  padding:4px 10px;background:var(--color-warning-highlight);border-radius:var(--radius-md)}
+
+/* Loading card */
+.loading-center{padding:var(--space-12) 0;text-align:center;display:flex;
+  flex-direction:column;align-items:center;gap:var(--space-4)}
+.spin-svg{animation:spin 1s linear infinite}
+.progress-wrap{width:100%;max-width:280px}
+.progress-track{height:4px;background:var(--color-surface-dynamic);
+  border-radius:var(--radius-full);overflow:hidden}
+.progress-fill{height:100%;background:var(--color-primary);
+  border-radius:var(--radius-full);transition:width .4s ease;width:0}
+.progress-label{font-size:var(--text-xs);color:var(--color-text-faint);
+  margin-top:4px;text-align:center}
+  </style>
+</head>
+<body>
+<div class="shell">
+
+<!-- ── TOP BAR ───────────────────────────────────────────────── -->
+<header class="topbar">
+  <a class="topbar-logo" href="index.html">
+    <svg width="26" height="26" viewBox="0 0 26 26" fill="none" aria-label="Marketplace DSS">
+      <rect width="26" height="26" rx="6" fill="var(--color-primary)"/>
+      <rect x="5" y="8" width="7" height="10" rx="1.5" fill="white" opacity=".9"/>
+      <rect x="14" y="5" width="7" height="13" rx="1.5" fill="white"/>
+      <path d="M5 21h16" stroke="white" stroke-width="1.5" stroke-linecap="round" opacity=".6"/>
+    </svg>
+    <span class="topbar-title">Marketplace DSS</span>
+    <div class="topbar-subtitle"></div>
+  </a>
+  <nav class="topbar-nav">
+    <a class="nav-link" href="index.html">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+        <polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+      </svg>
+      Данные
+    </a>
+    <a class="nav-link" href="forecast.html">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+        <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+      </svg>
+      Прогноз
+    </a>
+    <a class="nav-link active" href="mko.html">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+        <circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/>
+      </svg>
+      МКО
+    </a>
+  </nav>
+  <div class="topbar-sep"></div>
+  <span class="topbar-badge">v0.1</span>
+  <button class="theme-btn" data-theme-toggle aria-label="Сменить тему">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <circle cx="12" cy="12" r="5"/>
+      <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>
+    </svg>
+  </button>
+</header>
+
+<!-- ── MAIN ──────────────────────────────────────────────────── -->
+<main class="main">
+
+  <div class="page-header">
+    <h1 class="page-title">Многокритериальная оптимизация</h1>
+    <p class="page-desc">NSGA-II + TOPSIS — оптимальное размещение товаров по складам маркетплейса.</p>
+  </div>
+
+  <!-- Stepper -->
+  <div class="stepper">
+    <div class="step active" id="step-1">
+      <span class="step-num">1</span>Товары и параметры
+    </div>
+    <div class="step" id="step-2">
+      <span class="step-num">2</span>Оптимизация
+    </div>
+    <div class="step" id="step-3">
+      <span class="step-num">3</span>Результаты
+    </div>
+  </div>
+
+  <!-- Global banner -->
+  <div class="banner" id="banner-main"></div>
+
+  <div class="mko-top-row">
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">
+          <span class="card-icon">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <rect x="2" y="3" width="20" height="14" rx="2"/>
+              <path d="M8 21h8M12 17v4"/>
+            </svg>
+          </span>
+          Артикулы WB
+        </span>
+      </div>
+      <div class="sku-add-row">
+        <input class="input" id="inp-sku" type="text" placeholder="Артикул…" style="flex:2"/>
+        <input class="input" id="inp-qty" type="number" placeholder="Кол-во" min="1" style="flex:1;min-width:60px"/>
+        <button class="btn btn-primary" onclick="addSku()">Добавить</button>
+      </div>
+      <div class="sku-tag-area" id="sku-tags" style="flex:1;align-content:flex-start">
+        <span class="sku-tag-placeholder">Введите артикул и нажмите «Добавить»</span>
+      </div>
+      <div class="banner" id="banner-sku"></div>
+    </div>
+
+    <!-- Card 2: Params -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">
+          <span class="card-icon gold">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <circle cx="12" cy="12" r="3"/>
+              <path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/>
+            </svg>
+          </span>
+          Параметры
+        </span>
+      </div>
+
+      <div class="form-field">
+          <label for="inp-horizon">Горизонт прогноза, дней</label>
+          <input class="input" id="inp-horizon" type="number" value="28" min="7" max="90"/>
+        </div>
+
+      <div class="form-field" style="margin-top:var(--space-4)">
+        <label for="inp-alpha">Мин. покрытие alpha <span data-tip="Каждый склад получит ≥ alpha × 100% своего спроса">?</span></label>
+        <div class="alpha-row">
+          <input type="range" id="inp-alpha" min="0" max="0.5" step="0.05" value="0.20"
+            oninput="document.getElementById('alpha-val').textContent=(+this.value*100).toFixed(0)+'%'"/>
+          <span class="alpha-val" id="alpha-val">20%</span>
+        </div>
+        <span class="input-hint">0 = без ограничения, 0.5 = 50% спроса каждому складу</span>
+      </div>
+
+      <div class="form-field" style="margin-top:var(--space-4)">
+        <label>Веса TOPSIS <span data-tip="Сумма весов будет нормализована до 1.0">?</span></label>
+        <div class="weights-grid">
+          <div class="weight-field">
+            <label for="w1">f1 Затраты</label>
+            <input class="input" id="w1" type="number" value="0.33" min="0" max="1" step="0.01"/>
+          </div>
+          <div class="weight-field">
+            <label for="w2">f2 Дефицит</label>
+            <input class="input" id="w2" type="number" value="0.34" min="0" max="1" step="0.01"/>
+          </div>
+          <div class="weight-field">
+            <label for="w3">f3 Локальн.</label>
+            <input class="input" id="w3" type="number" value="0.33" min="0" max="1" step="0.01"/>
+          </div>
+        </div>
+      </div>
+
+      <details style="margin-top:var(--space-4)">
+        <summary>Расширенные настройки NSGA-II</summary>
+        <div class="adv-grid">
+          <div class="form-field">
+            <label for="inp-pop">Популяция</label>
+            <input class="input" id="inp-pop" type="number" value="100" min="20" max="500"/>
+          </div>
+          <div class="form-field">
+            <label for="inp-gen">Поколений</label>
+            <input class="input" id="inp-gen" type="number" value="200" min="50" max="1000"/>
+          </div>
+          <div class="form-field">
+            <label for="inp-c">Хранение ₽/шт</label>
+            <input class="input" id="inp-c" type="number" value="2.5" step="0.1"/>
+          </div>
+          <div class="form-field">
+            <label for="inp-d">Доставка ₽/шт</label>
+            <input class="input" id="inp-d" type="number" value="15.0" step="0.5"/>
+          </div>
+          <div class="form-field" style="grid-column:1/-1">
+            <label for="inp-w">Вместимость склада, шт</label>
+            <input class="input" id="inp-w" type="number" value="5000"/>
+          </div>
+        </div>
+      </details>
+
+      <div class="banner" id="banner-params"></div>
+    </div>
+
+  </div><!-- /mko-top-row -->
+
+  <!-- ── КНОПКА ЗАПУСКА ── -->
+  <div class="mko-run-row">
+    <button class="btn-run" id="btn-run" onclick="runMKO()" style="width:100%">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+        <polygon points="5 3 19 12 5 21 5 3"/>
+      </svg>
+      Запустить МКО
+    </button>
+  </div>
+
+  <div>
+
+      <!-- Loading card -->
+      <div class="card hidden" id="card-loading">
+        <div class="loading-center">
+          <svg class="spin-svg" width="40" height="40" viewBox="0 0 40 40" fill="none">
+            <circle cx="20" cy="20" r="16" stroke="var(--color-surface-dynamic)" stroke-width="3"/>
+            <path d="M20 4a16 16 0 0 1 16 16" stroke="var(--color-primary)" stroke-width="3" stroke-linecap="round"/>
+          </svg>
+          <div>
+            <div style="font-weight:600;font-size:var(--text-base)" id="loading-title">Запуск оптимизации…</div>
+            <div style="font-size:var(--text-sm);color:var(--color-text-muted);margin-top:4px" id="loading-sub">Прогноз → NSGA-II → TOPSIS</div>
+          </div>
+          <div class="progress-wrap">
+            <div class="progress-track">
+              <div class="progress-fill" id="progress-fill"></div>
+            </div>
+            <div class="progress-label" id="progress-label"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" id="card-empty">
+        <div style="padding:var(--space-16) var(--space-8);text-align:center;color:var(--color-text-muted)">
+          <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+               style="margin:0 auto var(--space-4);color:var(--color-text-faint)">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/>
+          </svg>
+          <h3 style="color:var(--color-text);margin-bottom:var(--space-2);font-size:var(--text-base)">
+            Добавьте артикулы и запустите МКО
+          </h3>
+          <p style="font-size:var(--text-sm);max-width:34ch;margin-inline:auto">
+            Алгоритм NSGA-II найдёт Парето-оптимальные планы размещения, TOPSIS выберет лучший.
+          </p>
+        </div>
+      </div>
+
+      <!-- Results -->
+      <div class="hidden" id="card-results">
+
+        <!-- KPI row -->
+        <div class="kpi-row" id="kpi-row"></div>
+
+        <!-- Result card with tabs -->
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">
+              <span class="card-icon blue">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                  <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+                </svg>
+              </span>
+              Результаты оптимизации
+            </span>
+            <div style="display:flex;gap:var(--space-2)">
+              <button class="btn btn-ghost btn-sm" onclick="exportCSV()" data-tip="Скачать CSV">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                  <polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+                </svg>
+                CSV
+              </button>
+              <button class="btn btn-ghost btn-sm" onclick="resetAll()">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                  <polyline points="23 4 23 10 17 10"/>
+                  <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Tabs -->
+          <div class="chart-tabs">
+            <button class="chart-tab active" onclick="switchTab(0)">📦 Размещение</button>
+            <button class="chart-tab" onclick="switchTab(1)">📈 Парето-фронт</button>
+            <button class="chart-tab" onclick="switchTab(2)">⚠ Пропущенные</button>
+          </div>
+
+          <!-- Tab 0: Allocation -->
+          <div class="chart-panel active" id="panel-0">
+            <div class="table-wrap">
+              <div class="table-scroll">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Склад</th>
+                      <th>SKU → кол-во</th>
+                      <th>Итого, шт</th>
+                      <th>Спрос, шт</th>
+                      <th>Покрытие</th>
+                    </tr>
+                  </thead>
+                  <tbody id="alloc-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tab 1: Pareto -->
+          <div class="chart-panel" id="panel-1">
+            <p style="font-size:var(--text-xs);color:var(--color-text-muted);margin-bottom:var(--space-4)">
+              Каждая точка — Парето-оптимальное решение. Цвет = уровень локальности f3.
+              <span style="color:var(--color-error)">★</span> — выбранное решение TOPSIS.
+            </p>
+            <div class="pareto-wrap">
+              <canvas id="pareto-canvas"></canvas>
+            </div>
+          </div>
+
+          <!-- Tab 2: Skipped / Warnings -->
+          <div class="chart-panel" id="panel-2">
+            <p style="font-size:var(--text-sm);font-weight:600;margin-bottom:var(--space-3)">Предупреждения</p>
+            <ul class="warn-list" id="warn-list"></ul>
+            <div class="section-divider"></div>
+            <p style="font-size:var(--text-sm);font-weight:600;margin-bottom:var(--space-3)">Пропущенные SKU</p>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>SKU</th><th>Причина</th></tr></thead>
+                <tbody id="skipped-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+        </div><!-- /card -->
+      </div><!-- /card-results -->
+    </div><!-- /results -->
+</main>
+</div><!-- /shell -->
+
+<script>
+const API     = `${location.origin}`;
+let mkoResult = null;
+let paretoChart = null;
+const skuMap  = {}; // { артикул: кол-во }
+
+/* ── Theme ───────────────────────────────────────────────────── */
+(function(){
+  const btn  = document.querySelector('[data-theme-toggle]');
+  const root = document.documentElement;
+  let dark   = matchMedia('(prefers-color-scheme: dark)').matches;
+  root.setAttribute('data-theme', dark ? 'dark' : 'light');
+  updateIcon(btn, dark);
+  btn.addEventListener('click', () => {
+    dark = !dark;
+    root.setAttribute('data-theme', dark ? 'dark' : 'light');
+    updateIcon(btn, dark);
+  });
+  function updateIcon(btn, dark) {
+    btn.innerHTML = dark
+      ? `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>`
+      : `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`;
+  }
+})();
+
+/* ── SKU tags ────────────────────────────────────────────────── */
+function addSku() {
+  const inpSku = document.getElementById('inp-sku');
+  const inpQty = document.getElementById('inp-qty');
+  const sku = inpSku.value.trim();
+  const qty = parseInt(inpQty.value);
+  if (!sku) { showBanner('banner-sku','warning','Введите артикул'); return; }
+  if (!qty || qty < 1) { showBanner('banner-sku','warning','Введите кол-во товара'); return; }
+  if (skuMap[sku] !== undefined) { showBanner('banner-sku','warning','Артикул уже добавлен'); return; }
+  skuMap[sku] = qty;
+  clearBanner('banner-sku');
+  inpSku.value = '';
+  inpQty.value = '';
+  renderTags();
+  inpSku.focus();
+}
+document.getElementById('inp-sku').addEventListener('keydown', e => {
+  if (e.key === 'Enter') { e.preventDefault(); document.getElementById('inp-qty').focus(); }
+});
+document.getElementById('inp-qty').addEventListener('keydown', e => {
+  if (e.key === 'Enter') { e.preventDefault(); addSku(); }
+});
+function removeSku(sku) { delete skuMap[sku]; renderTags(); }
+function renderTags() {
+  const el = document.getElementById('sku-tags');
+  const keys = Object.keys(skuMap);
+  if (!keys.length) {
+    el.innerHTML = `<span class="sku-tag-placeholder">Введите артикул и кол-во, нажмите «Добавить»</span>`;
+    return;
+  }
+  el.innerHTML = keys.map(s =>
+    `<span class="sku-tag">${esc(s)}&thinsp;<b>${skuMap[s]}&thinsp;шт</b><button onclick="removeSku('${esc(s)}')" title="Удалить">×</button></span>`
+  ).join('');
+}
+
+/* ── Run MKO ─────────────────────────────────────────────────── */
+async function runMKO() {
+  if (!Object.keys(skuMap).length) { showBanner('banner-params','error','Добавьте хотя бы один артикул'); return; }
+  clearBanner('banner-main');
+  clearBanner('banner-params');
+  hide('card-empty');
+  show('card-loading');
+  hide('card-results');
+  document.getElementById('btn-run').disabled = true;
+  setStep(2);
+
+  let prog = 0, si = 0;
+  const steps = ['Загрузка данных из БД…','Построение прогноза…','NSGA-II: эволюция…','TOPSIS: выбор решения…'];
+  const ticker = setInterval(() => {
+    prog = Math.min(prog + 100 / steps.length / 8, 92);
+    if (prog > (si + 1) * 25) si = Math.min(si + 1, steps.length - 1);
+    document.getElementById('progress-fill').style.width = prog + '%';
+    document.getElementById('loading-sub').textContent = steps[si];
+    document.getElementById('progress-label').textContent = Math.ceil(prog) + '%';
+  }, 300);
+
+  try {
+    const body = {
+      sku_list:   Object.keys(skuMap),
+      p_per_sku:  {...skuMap},
+      horizon:    parseInt(document.getElementById('inp-horizon').value),
+      testdays:   21,
+      alpha:      parseFloat(document.getElementById('inp-alpha').value),
+      weights:    [
+        parseFloat(document.getElementById('w1').value),
+        parseFloat(document.getElementById('w2').value),
+        parseFloat(document.getElementById('w3').value),
+      ],
+      pop_size:   parseInt(document.getElementById('inp-pop').value),
+      n_gen:      parseInt(document.getElementById('inp-gen').value),
+      c_storage:  parseFloat(document.getElementById('inp-c').value),
+      d_delivery: parseFloat(document.getElementById('inp-d').value),
+      w_capacity: parseInt(document.getElementById('inp-w').value),
+    };
+
+    const resp = await fetch(`${API}/api/mko/run`, {
+      method:  'POST',
+      headers: {'Content-Type':'application/json'},
+      body:    JSON.stringify(body),
+    });
+
+    clearInterval(ticker);
+    document.getElementById('progress-fill').style.width = '100%';
+
+    if (!resp.ok) {
+      const err = await resp.json().catch(() => ({detail: resp.statusText}));
+      throw new Error(typeof err.detail === 'object'
+        ? err.detail.message : (err.detail ?? resp.statusText));
+    }
+
+    mkoResult = await resp.json();
+    hide('card-loading');
+    renderResults(mkoResult);
+    show('card-results');
+    setStep(3);
+    document.getElementById('card-results').scrollIntoView({behavior:'smooth', block:'start'});
+
+  } catch(e) {
+    clearInterval(ticker);
+    hide('card-loading');
+    show('card-empty');
+    showBanner('banner-main','error', e.message);
+    setStep(1);
+  } finally {
+    document.getElementById('btn-run').disabled = false;
+  }
+}
+
+/* ── Render ──────────────────────────────────────────────────── */
+function renderResults(data) {
+  renderKPI(data);
+  renderAlloc(data);
+  renderPareto(data);
+  renderSkipped(data);
+}
+
+function renderKPI(data) {
+  const totalAlloc = data.allocation.reduce((s,r) => s + r.total, 0);
+  const totalDemand = data.allocation.reduce((s,r) => s + r.demand, 0);
+  const avgCov = data.allocation.length
+    ? (data.allocation.reduce((s,r) => s + r.coverage_pct, 0) / data.allocation.length).toFixed(1)
+    : 0;
+  document.getElementById('kpi-row').innerHTML = `
+    <div class="kpi-card">
+      <div class="kpi-label">Парето-решений</div>
+      <div class="kpi-value kpi-info">${data.pareto_size}</div>
+      <div class="kpi-sub">NSGA-II</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">f1 — Затраты</div>
+      <div class="kpi-value">${data.best_f1.toLocaleString('ru-RU')} ₽</div>
+      <div class="kpi-sub">хранение + доставка</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">f2 — Дефицит</div>
+      <div class="kpi-value ${data.best_f2 === 0 ? 'kpi-good' : 'kpi-warn'}">${data.best_f2} шт</div>
+      <div class="kpi-sub">неудовлетворённый спрос</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">f3 — Локальность</div>
+      <div class="kpi-value kpi-good">${data.best_f3.toFixed(3)}</div>
+      <div class="kpi-sub">макс. ${data.sku_list.length}</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Ср. покрытие</div>
+      <div class="kpi-value ${+avgCov >= 60 ? 'kpi-good' : 'kpi-warn'}">${avgCov}%</div>
+      <div class="kpi-sub">${totalAlloc} / ${totalDemand} шт</div>
+    </div>`;
+}
+
+function renderAlloc(data) {
+  const tbody = document.getElementById('alloc-tbody');
+  if (!data.allocation.length) {
+    tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:var(--color-text-muted);padding:var(--space-8)">Нет данных</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = data.allocation.map(row => {
+    const cov    = row.coverage_pct;
+    const barCls = cov >= 60 ? 'cov-high' : cov >= 25 ? 'cov-mid' : 'cov-low';
+    const badges = Object.entries(row.allocations)
+      .map(([sku,qty]) => `<span class="badge-sku">${esc(sku)}&thinsp;<b>${qty}</b></span>`)
+      .join('');
+    return `<tr>
+      <td class="td-wh">${esc(row.warehouse)}</td>
+      <td><div class="sku-badges">${badges}</div></td>
+      <td class="td-mono">${row.total}</td>
+      <td class="td-mono">${row.demand}</td>
+      <td>
+        <div style="display:flex;align-items:center;gap:var(--space-2)">
+          <div class="cov-bar-wrap"><div class="cov-bar">
+            <div class="cov-bar-fill ${barCls}" style="width:${Math.min(cov,100)}%"></div>
+          </div></div>
+          <span style="font-size:var(--text-xs)">${cov}%</span>
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function renderPareto(data) {
+  const canvas = document.getElementById('pareto-canvas');
+  if (paretoChart) { paretoChart.destroy(); paretoChart = null; }
+  const pts = data.pareto_front;
+  if (!pts?.length) return;
+
+  const f3min = Math.min(...pts.map(p => p.f3));
+  const f3max = Math.max(...pts.map(p => p.f3)) || 1;
+  const bestIdx = pts.reduce((bi,p,i) =>
+    Math.abs(p.f1-data.best_f1)+Math.abs(p.f2-data.best_f2) <
+    Math.abs(pts[bi].f1-data.best_f1)+Math.abs(pts[bi].f2-data.best_f2) ? i : bi, 0);
+
+  const bgColors = pts.map((_,i) => {
+    if (i === bestIdx) return '#dc2626';
+    const t = (pts[i].f3 - f3min) / (f3max - f3min + 1e-9);
+    return `rgba(${Math.round(1+t*62)},${Math.round(106+t*52)},${Math.round(166-t*100)},.75)`;
+  });
+
+  paretoChart = new Chart(canvas, {
+    type: 'scatter',
+    data: { datasets: [{
+      label: 'Парето',
+      data: pts.map(p => ({x:p.f1, y:p.f2})),
+      backgroundColor: bgColors,
+      pointRadius:  pts.map((_,i) => i===bestIdx ? 14 : 6),
+      pointStyle:   pts.map((_,i) => i===bestIdx ? 'star' : 'circle'),
+    }]},
+    options: {
+      responsive:true, maintainAspectRatio:false,
+      plugins:{
+        legend:{display:false},
+        tooltip:{
+          backgroundColor:'var(--color-surface)',titleColor:'var(--color-text)',
+          bodyColor:'var(--color-text-muted)',borderColor:'var(--color-border)',
+          borderWidth:1,padding:10,
+          callbacks:{
+            label: ctx => {
+              const p = pts[ctx.dataIndex];
+              return [`f1: ${p.f1.toLocaleString('ru-RU')} ₽`,`f2: ${p.f2} шт`,`f3: ${p.f3.toFixed(3)}`];
+            }
+          }
+        }
+      },
+      scales:{
+        x:{title:{display:true,text:'f1 — Затраты, ₽'},
+           grid:{color:'rgba(128,128,128,.08)'},ticks:{font:{size:11}}},
+        y:{title:{display:true,text:'f2 — Дефицит, шт'},
+           grid:{color:'rgba(128,128,128,.08)'},ticks:{font:{size:11}}},
+      }
+    }
+  });
+}
+
+function renderSkipped(data) {
+  const wl = document.getElementById('warn-list');
+  wl.innerHTML = data.warnings.length
+    ? data.warnings.map(w => `<li>${esc(w)}</li>`).join('')
+    : `<li style="background:none;color:var(--color-text-muted)">Нет предупреждений</li>`;
+
+  const sb = document.getElementById('skipped-tbody');
+  const entries = Object.entries(data.skipped_sku || {});
+  sb.innerHTML = entries.length
+    ? entries.map(([sku,r]) => `<tr><td class="td-wh">${esc(sku)}</td><td style="color:var(--color-text-muted)">${esc(r)}</td></tr>`).join('')
+    : `<tr><td colspan="2" style="color:var(--color-text-muted)">Все SKU обработаны успешно</td></tr>`;
+}
+
+/* ── Tabs ────────────────────────────────────────────────────── */
+function switchTab(idx) {
+  document.querySelectorAll('.chart-tab').forEach((t,i)   => t.classList.toggle('active', i===idx));
+  document.querySelectorAll('.chart-panel').forEach((p,i) => p.classList.toggle('active', i===idx));
+}
+
+/* ── Export CSV ──────────────────────────────────────────────── */
+function exportCSV() {
+  if (!mkoResult) return;
+  const skus = mkoResult.sku_list;
+  const header = ['Склад', ...skus, 'Итого', 'Спрос', 'Покрытие_%'].join(',');
+  const rows = mkoResult.allocation.map(r =>
+    [r.warehouse, ...skus.map(s => r.allocations[s] ?? 0), r.total, r.demand, r.coverage_pct].join(',')
+  );
+  const csv = '\uFEFF' + [header, ...rows].join('\n');
+  const a = Object.assign(document.createElement('a'), {
+    href: URL.createObjectURL(new Blob([csv], {type:'text/csv'})),
+    download: `mko_allocation_${new Date().toISOString().slice(0,10)}.csv`,
+  });
+  a.click();
+}
+
+/* ── Steps ───────────────────────────────────────────────────── */
+function setStep(n) {
+  for (let i = 1; i <= 3; i++) {
+    const el = document.getElementById(`step-${i}`);
+    el.classList.remove('active','done');
+    if (i < n) el.classList.add('done');
+    if (i === n) el.classList.add('active');
+  }
+}
+
+/* ── Reset ───────────────────────────────────────────────────── */
+function resetAll() {
+  hide('card-results');
+  show('card-empty');
+  mkoResult = null;
+  Object.keys(skuMap).forEach(k => delete skuMap[k]);
+  renderTags();
+  if (paretoChart) { paretoChart.destroy(); paretoChart = null; }
+  document.getElementById('btn-run').disabled = false;
+  setStep(1);
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+
+/* ── Helpers ─────────────────────────────────────────────────── */
+function show(id){ document.getElementById(id).classList.remove('hidden') }
+function hide(id){ document.getElementById(id).classList.add('hidden') }
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') }
+
+function showBanner(id, type, msg) {
+  const icons = {
+    error:   `<svg class="banner-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12.01" y2="8"/><line x1="12" y1="12" x2="12" y2="16"/></svg>`,
+    warning: `<svg class="banner-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`,
+    success: `<svg class="banner-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><path d="M9 12l2 2 4-4"/></svg>`,
+    info:    `<svg class="banner-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>`,
+  };
+  const el = document.getElementById(id);
+  el.className = `banner show ${type}`;
+  el.innerHTML = `${icons[type]||''}<div><div class="banner-title">${esc(msg)}</div></div>`;
+}
+function clearBanner(id) {
+  const el = document.getElementById(id);
+  el.className = 'banner'; el.innerHTML = '';
+}
+</script>
+</body>
+</html>
